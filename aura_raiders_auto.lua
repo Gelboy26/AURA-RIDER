@@ -1,4 +1,4 @@
--- Aura Raiders: Auto Power + Auto Play Again
+-- Aura Raiders: Katsu UI + Auto Power / Auto Play Again / Combat helpers
 local Players = game:GetService("Players")
 local VIM = game:GetService("VirtualInputManager")
 local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -20,8 +20,11 @@ local autoWalk = false
 local old = pg:FindFirstChild("AuraAuto")
 if old then old:Destroy() end
 local gui = Instance.new("ScreenGui")
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
 gui.Name, gui.ResetOnSpawn, gui.Parent = "AuraAuto", false, pg
+local BUILD_ID = "KATSU-GEOMETRIC-20270101"
+gui:SetAttribute("BuildID", BUILD_ID)
+print("[Katsu] Loaded build: " .. BUILD_ID)
 
 local function visible(obj)
     local cur = obj
@@ -30,8 +33,10 @@ local function visible(obj)
         if cur:IsA("ScreenGui") and not cur.Enabled then return false end
         cur = cur.Parent
     end
+    local camera = workspace.CurrentCamera
+    if not camera then return false end
     local pos, size = obj.AbsolutePosition, obj.AbsoluteSize
-    local screen = workspace.CurrentCamera.ViewportSize
+    local screen = camera.ViewportSize
     return size.X > 0 and pos.X < screen.X and pos.Y < screen.Y
         and pos.X + size.X > 0 and pos.Y + size.Y > 0
 end
@@ -92,10 +97,26 @@ local function pressNumber(n)
 end
 
 local function click(btn)
-    if not firesignal then warn("Executor kamu tidak punya firesignal") return end
-    local signal = btn.MouseButton1Click
-    if getconnections and #getconnections(signal) == 0 then signal = btn.Activated end
-    firesignal(signal)
+    if not btn or not btn:IsA("GuiButton") then return false end
+
+    if typeof(firesignal) == "function" then
+        local signal = btn.Activated
+        if typeof(getconnections) == "function" then
+            local ok, connections = pcall(getconnections, btn.Activated)
+            if ok and type(connections) == "table" and #connections == 0 then
+                signal = btn.MouseButton1Click
+            end
+        end
+
+        local ok = pcall(firesignal, signal)
+        if ok then return true end
+    end
+
+    -- Roblox's built-in activation is a safe fallback when the executor
+    -- does not expose firesignal.
+    local ok = pcall(function() btn:Activate() end)
+    if not ok then warn("[Aura] Tombol Play Again tidak bisa diaktifkan.") end
+    return ok
 end
 
 local UIS = game:GetService("UserInputService")
@@ -121,15 +142,19 @@ local function serif(italic)
         italic and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
 end
 local function label(parent, text, x, y, w, h, size, color, italic)
+    local parentZ = parent:IsA("GuiObject") and parent.ZIndex or 1
     return make("TextLabel", {Text = text, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
         BackgroundTransparency = 1, TextSize = size, TextColor3 = color or WHITE, FontFace = serif(italic),
-        TextXAlignment = Enum.TextXAlignment.Left}, parent)
+        TextXAlignment = Enum.TextXAlignment.Left, ZIndex = math.min(parentZ + 1, 20)}, parent)
 end
 -- kotak / garis dekorasi, x dan y = titik tengah
 local function shape(parent, x, y, w, h, rot, alpha, r)
+    local requestedZ = parent:GetAttribute("KatsuDrawZIndex")
+    local parentZ = parent:IsA("GuiObject") and parent.ZIndex or 1
+    local drawZ = (type(requestedZ) == "number") and requestedZ or math.min(parentZ + 1, 20)
     local o = make("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
         Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = ACCENT,
-        BackgroundTransparency = alpha or 0, BorderSizePixel = 0}, parent)
+        BackgroundTransparency = alpha or 0, BorderSizePixel = 0, ZIndex = drawZ}, parent)
     if r then round(o, r) end
     return o
 end
@@ -238,8 +263,11 @@ local function addTab(name, index, icon)
     }, body)
     round(o, 9)
     tabs[name] = {button = o, glow = stroke(o, 0.42, 1)}
+    o:SetAttribute("KatsuDrawZIndex", 3)
     icon(o, 24, 18)
-    label(o, name, 48, 0, 62, 37, 13)
+    o:SetAttribute("KatsuDrawZIndex", nil)
+    local tabLabel = label(o, name, 48, 0, 62, 37, 13)
+    tabLabel.ZIndex = 3
     o.MouseButton1Click:Connect(function() show(name) end)
 end
 
@@ -300,29 +328,11 @@ local function toggle(tab, title, desc, index, icon, callback)
     inner.ZIndex = 5
     stroke(inner, 0.82, 0.7)
 
-    -- Reliable visible glyph layer. The previous Frame-based icon artwork
-    -- inherited the wrong ZIndex in Roblox and rendered as an empty medallion.
-    local glyphs = {
-        ["Auto Attack"] = "⚔",
-        ["Auto Power"] = "⚔",
-        ["Auto Skill"] = "✦",
-        ["Auto Walk"] = "»",
-        ["Auto Play Again"] = "↻"
-    }
-    local glyph = make("TextLabel", {
-        Name = "IconArtwork",
-        Position = UDim2.fromOffset(24, 10),
-        Size = UDim2.fromOffset(42, 48),
-        BackgroundTransparency = 1,
-        Text = glyphs[title] or "✦",
-        TextColor3 = ACCENT,
-        TextSize = title == "Auto Walk" and 30 or 27,
-        Font = Enum.Font.GothamBold,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        TextYAlignment = Enum.TextYAlignment.Center,
-        TextTransparency = 0,
-        ZIndex = 20
-    }, card)
+    -- Draw the selected geometric icon inside the circular medallion.
+    -- The icon pieces are children of the badge and use a higher ZIndex than its outline.
+    badge:SetAttribute("KatsuDrawZIndex", 6)
+    icon(badge, 21, 21)
+    badge:SetAttribute("KatsuDrawZIndex", nil)
 
     local divider = shape(card, 82, 34, 1, 39, 0, 0.48)
     divider.ZIndex = 3
@@ -495,18 +505,28 @@ task.spawn(function()
         local root = char and char:FindFirstChild("HumanoidRootPart")
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         if autoWalk and not menuOpen and root and hum and hum.Health > 0 then
+            -- Workspace descendant scans and path computation are intentionally
+            -- rate-limited to avoid repeatedly restarting MoveTo every 0.25 sec.
             local enemy, exit = nearestTarget(root)
             local target = enemy or exit
             if target then
-                local path = PathfindingService:CreatePath()
-                local ok = pcall(function() path:ComputeAsync(root.Position, target.Position) end)
-                local points = ok and path:GetWaypoints() or {}
+                local ok, points = pcall(function()
+                    local path = PathfindingService:CreatePath()
+                    path:ComputeAsync(root.Position, target.Position)
+                    if path.Status == Enum.PathStatus.Success then
+                        return path:GetWaypoints()
+                    end
+                    return {}
+                end)
+                if not ok or type(points) ~= "table" then points = {} end
                 local nextPoint = points[2] and points[2].Position or target.Position
-                if points[2] and points[2].Action == Enum.PathWaypointAction.Jump then hum.Jump = true end
+                if points[2] and points[2].Action == Enum.PathWaypointAction.Jump then
+                    hum.Jump = true
+                end
                 hum:MoveTo(nextPoint)
             end
         end
-        task.wait(0.25)
+        task.wait(0.9)
     end
 end)
 
