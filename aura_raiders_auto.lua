@@ -200,21 +200,18 @@ closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 local body = make("Frame", {Size = UDim2.fromOffset(600, 296), Position = UDim2.fromOffset(0, 42),
     BackgroundTransparency = 1}, panel)
--- sidebar: lengkungan dan daun
-shape(body, 132, 148, 1, 296, 0, 0.6)
-for _, arch in ipairs({{10, 2, 110, 292, 55}, {21, 148, 96, 146, 48}}) do
-    local o = make("Frame", {Position = UDim2.fromOffset(arch[1], arch[2]), Size = UDim2.fromOffset(arch[3], arch[4]),
-        BackgroundTransparency = 1}, body)
-    round(o, arch[5])
-    stroke(o, 0.8)
-end
-sparkle(body, 72, 148, 14)
-shape(body, 32, 262, 1, 60, -35, 0.4)
-for _, l in ipairs({{14, 232, 55}, {40, 238, 10}, {22, 256, 70}, {55, 256, 45}, {43, 276, 75}, {72, 278, 25}}) do
-    shape(body, l[1], l[2], 8, 25, l[3], 0.6, 12)
-end
-flare(body, 430, 255, 320, -20)
-flare(body, 470, 270, 250, -8)
+-- sidebar: ruang bawah sengaja dibuat bersih agar tidak terlihat seperti ornamen yang terpotong
+shape(body, 132, 148, 1, 296, 0, 0.58)
+
+-- satu aksen Art Deco kecil dan simetris di bagian bawah sidebar
+shape(body, 72, 270, 18, 1, 0, 0.45)
+shape(body, 72, 286, 18, 1, 0, 0.45)
+shape(body, 72, 278, 8, 8, 45, 0.08)
+shape(body, 72, 278, 3, 3, 0, 0, 1)
+
+-- light streak tipis di area konten kanan
+flare(body, 430, 255, 260, -20)
+flare(body, 470, 270, 190, -8)
 
 local pages, tabs = {}, {}
 local function show(name)
@@ -229,42 +226,92 @@ end
 local function addTab(name, index, icon)
     pages[name] = make("Frame", {Size = UDim2.fromOffset(468, 296), Position = UDim2.fromOffset(132, 0),
         BackgroundTransparency = 1, Visible = false}, body)
-    local o = make("TextButton", {Size = UDim2.fromOffset(112, 37), Position = UDim2.fromOffset(14, 30 + (index - 1) * 48),
-        BackgroundColor3 = ACCENT, Text = "", AutoButtonColor = false}, body)
-    round(o)
-    tabs[name] = {button = o, glow = stroke(o)}
+    local o = make("TextButton", {
+        Size = UDim2.fromOffset(112, 37),
+        Position = UDim2.fromOffset(14, 30 + (index - 1) * 48),
+        BackgroundColor3 = Color3.fromRGB(25, 22, 19),
+        BackgroundTransparency = 0.28,
+        Text = "",
+        AutoButtonColor = false
+    }, body)
+    round(o, 9)
+    tabs[name] = {button = o, glow = stroke(o, 0.42, 1)}
     icon(o, 24, 18)
     label(o, name, 48, 0, 62, 37, 13)
     o.MouseButton1Click:Connect(function() show(name) end)
 end
 
 local function toggle(tab, title, desc, index, icon, callback)
-    local card = make("TextButton", {Size = UDim2.fromOffset(426, 68), Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
-        BackgroundColor3 = CARD, Text = "", AutoButtonColor = false}, pages[tab])
+    -- Ornate charcoal card with restrained champagne-gold detailing.
+    local card = make("TextButton", {
+        Size = UDim2.fromOffset(426, 68),
+        Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
+        BackgroundColor3 = Color3.fromRGB(17, 16, 17),
+        BackgroundTransparency = 0.12,
+        Text = "",
+        AutoButtonColor = false
+    }, pages[tab])
     round(card, 12)
-    stroke(card, 0.2)
-    for _, c in ipairs({{10, 10}, {416, 10}, {10, 58}, {416, 58}}) do
-        sparkle(card, c[1], c[2], 9)
+    stroke(card, 0.24, 1.15)
+    make("UIGradient", {
+        Rotation = 0,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(23, 21, 20)),
+            ColorSequenceKeypoint.new(0.52, Color3.fromRGB(13, 13, 15)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 20, 16))
+        }),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.12),
+            NumberSequenceKeypoint.new(0.5, 0.03),
+            NumberSequenceKeypoint.new(1, 0.12)
+        })
+    }, card)
+
+    -- Fine corner flourishes, kept subtle so the card remains readable.
+    for _, c in ipairs({
+        {12, 8, 11, 1, 35}, {12, 8, 1, 9, 0},
+        {414, 8, 11, 1, -35}, {414, 8, 1, 9, 0},
+        {12, 60, 11, 1, -35}, {12, 60, 1, 9, 0},
+        {414, 60, 11, 1, 35}, {414, 60, 1, 9, 0}
+    }) do
+        shape(card, c[1], c[2], c[3], c[4], c[5], 0.22, 1)
     end
-    local badge = shape(card, 45, 34, 44, 44, 0, 0.95, 16)
-    stroke(badge, 0.7)
+
+    -- Geometric emblem behind the existing functional icon.
+    local badge = shape(card, 45, 34, 39, 39, 45, 1, 7)
+    stroke(badge, 0.48, 1)
+    local inner = shape(card, 45, 34, 32, 32, 45, 1, 6)
+    stroke(inner, 0.78, 1)
     icon(card, 45, 34)
-    shape(card, 82, 34, 1, 38, 0, 0.6)
-    label(card, title, 96, 12, 230, 24, 18)
-    label(card, desc, 96, 40, 250, 18, 11, GREY, true)
-    flare(card, 325, 38, 100, -22)
-    local track = make("Frame", {Size = UDim2.fromOffset(44, 22), Position = UDim2.fromOffset(364, 23),
-        BackgroundColor3 = BG}, card)
+
+    shape(card, 82, 34, 1, 39, 0, 0.48)
+    label(card, title, 96, 10, 238, 26, 18, WHITE)
+    label(card, desc, 96, 39, 250, 18, 11, GREY, true)
+    flare(card, 326, 37, 105, -22)
+
+    local track = make("Frame", {
+        Size = UDim2.fromOffset(44, 22),
+        Position = UDim2.fromOffset(364, 23),
+        BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+    }, card)
     round(track, 11)
-    stroke(track, 0.3)
-    local knob = make("Frame", {Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(2, 2),
-        BackgroundColor3 = WHITE}, track)
+    stroke(track, 0.28, 1)
+    local knob = make("Frame", {
+        Size = UDim2.fromOffset(18, 18),
+        Position = UDim2.fromOffset(2, 2),
+        BackgroundColor3 = WHITE
+    }, track)
     round(knob, 9)
+
     local on = false
     card.MouseButton1Click:Connect(function()
         on = not on
-        TweenService:Create(knob, TweenInfo.new(0.15), {Position = UDim2.fromOffset(on and 24 or 2, 2)}):Play()
-        TweenService:Create(track, TweenInfo.new(0.15), {BackgroundColor3 = on and ACCENT or BG}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.15), {
+            Position = UDim2.fromOffset(on and 24 or 2, 2)
+        }):Play()
+        TweenService:Create(track, TweenInfo.new(0.15), {
+            BackgroundColor3 = on and Color3.fromRGB(174, 137, 78) or Color3.fromRGB(12, 12, 14)
+        }):Play()
         callback(on)
     end)
 end
