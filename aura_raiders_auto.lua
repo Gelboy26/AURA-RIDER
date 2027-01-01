@@ -22,7 +22,7 @@ if old then old:Destroy() end
 local gui = Instance.new("ScreenGui")
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
 gui.Name, gui.ResetOnSpawn, gui.Parent = "AuraAuto", false, pg
-local BUILD_ID = "KATSU-GEOMETRIC-20270101"
+local BUILD_ID = "KATSU-STAR-BODONI-20270101"
 gui:SetAttribute("BuildID", BUILD_ID)
 print("[Katsu] Loaded build: " .. BUILD_ID)
 
@@ -181,10 +181,31 @@ local function polygonOutline(parent, cx, cy, radius, sides, rotation, thickness
     end
 end
 -- semua ikon digambar dari bentuk, tanpa simbol font
+-- Four-point Art-Deco star silhouette (not a plus sign).
+-- Built from eight connected strokes so it does not depend on font glyph support.
 local function sparkle(p, x, y, size)
-    shape(p, x, y, 2, size, 0, 0, 2)
-    shape(p, x, y, size, 2, 0, 0, 2)
-    shape(p, x, y, size / 3, size / 3, 45)
+    local outer = size / 2
+    local inner = size * 0.145
+    local points = {}
+    for i = 0, 7 do
+        local angle = math.rad(-90 + i * 45)
+        local radius = (i % 2 == 0) and outer or inner
+        points[#points + 1] = {
+            x = x + math.cos(angle) * radius,
+            y = y + math.sin(angle) * radius
+        }
+    end
+    for i = 1, 8 do
+        local a = points[i]
+        local b = points[(i % 8) + 1]
+        local dx, dy = b.x - a.x, b.y - a.y
+        local length = math.sqrt(dx * dx + dy * dy)
+        local angle = math.deg(math.atan2(dy, dx))
+        shape(p, (a.x + b.x) / 2, (a.y + b.y) / 2,
+            length, math.max(1.5, size * 0.075), angle, 0.02, 1)
+    end
+    -- Small central diamond gives the star a refined, jewel-like center.
+    shape(p, x, y, size * 0.13, size * 0.13, 45, 0.02, 1)
 end
 local function swords(p, x, y)
     for _, d in ipairs({1, -1}) do
@@ -231,7 +252,10 @@ make("UIGradient", {
 
 local header = make("Frame", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Active = true}, panel)
 sparkle(header, 34, 21, 24)
-label(header, "Katsu", 56, 0, 90, 40, 27, ACCENT, true)
+local katsuLabel = label(header, "Katsu", 56, 0, 96, 40, 29, Color3.fromRGB(231, 201, 151), true)
+katsuLabel.FontFace = Font.new("rbxasset://fonts/families/Bodoni.json", Enum.FontWeight.Medium, Enum.FontStyle.Italic)
+katsuLabel.TextStrokeColor3 = Color3.fromRGB(122, 91, 52)
+katsuLabel.TextStrokeTransparency = 0.82
 shape(header, 151, 21, 1, 18, 0, 0.4)
 label(header, "Aura Raiders", 168, 0, 120, 42, 12)
 shape(header, 300, 41, 600, 1, 0, 0.35)
