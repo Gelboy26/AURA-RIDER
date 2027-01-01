@@ -102,8 +102,8 @@ local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local autoSkill = false
 
-local BG, SIDE, CARD = Color3.fromRGB(12, 12, 14), Color3.fromRGB(18, 18, 22), Color3.fromRGB(27, 26, 31)
-local ACCENT, WHITE, GREY = Color3.fromRGB(205, 170, 105), Color3.fromRGB(240, 236, 228), Color3.fromRGB(145, 138, 128)
+local BG, SIDE, CARD = Color3.fromRGB(10, 10, 12), Color3.fromRGB(15, 15, 17), Color3.fromRGB(20, 19, 20)
+local ACCENT, WHITE, GREY = Color3.fromRGB(184, 148, 91), Color3.fromRGB(235, 230, 220), Color3.fromRGB(139, 132, 121)
 
 local function make(class, props, parent)
     local o = Instance.new(class)
@@ -177,7 +177,15 @@ local function bolt(p, x, y) sparkle(p, x, y, 24) end
 local panel = make("Frame", {Size = UDim2.fromOffset(600, 338), Position = UDim2.new(0.5, -300, 0.5, -169),
     BackgroundColor3 = BG, ClipsDescendants = true, Active = true}, gui)
 round(panel, 8)
-stroke(panel, 0.6)
+stroke(panel, 0.48, 1)
+make("UIGradient", {
+    Rotation = 0,
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(17, 16, 17)),
+        ColorSequenceKeypoint.new(0.55, Color3.fromRGB(10, 10, 12)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 14, 12))
+    })
+}, panel)
 
 local header = make("Frame", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Active = true}, panel)
 sparkle(header, 34, 21, 24)
@@ -200,16 +208,13 @@ closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 local body = make("Frame", {Size = UDim2.fromOffset(600, 296), Position = UDim2.fromOffset(0, 42),
     BackgroundTransparency = 1}, panel)
--- sidebar: ruang bawah sengaja dibuat bersih agar tidak terlihat seperti ornamen yang terpotong
-shape(body, 132, 148, 1, 296, 0, 0.58)
+-- Clean geometric sidebar: no arch/window artwork.
+shape(body, 132, 148, 1, 296, 0, 0.48)
+shape(body, 66, 218, 1, 76, 0, 0.78)
+shape(body, 66, 218, 10, 10, 45, 0.10)
+shape(body, 66, 218, 4, 4, 0, 0, 1)
 
--- satu aksen Art Deco kecil dan simetris di bagian bawah sidebar
-shape(body, 72, 270, 18, 1, 0, 0.45)
-shape(body, 72, 286, 18, 1, 0, 0.45)
-shape(body, 72, 278, 8, 8, 45, 0.08)
-shape(body, 72, 278, 3, 3, 0, 0, 1)
-
--- light streak tipis di area konten kanan
+-- Muted diagonal accents behind the content cards.
 flare(body, 430, 255, 260, -20)
 flare(body, 470, 270, 190, -8)
 
@@ -241,53 +246,63 @@ local function addTab(name, index, icon)
     o.MouseButton1Click:Connect(function() show(name) end)
 end
 
+local function cardCorner(parent, x, y, sx, sy)
+    -- Geometric Art-Deco corner: short angled strokes and a tiny diamond, no floral shapes.
+    shape(parent, x + sx * 5, y, 12, 1, sx * -32, 0.18, 1)
+    shape(parent, x, y + sy * 5, 1, 12, sy * -32, 0.18, 1)
+    shape(parent, x + sx * 10, y + sy * 10, 4, 4, 45, 0.08)
+end
+
 local function toggle(tab, title, desc, index, icon, callback)
-    -- Ornate charcoal card with restrained champagne-gold detailing.
     local card = make("TextButton", {
+        Name = "Card_" .. title:gsub("%s+", ""),
         Size = UDim2.fromOffset(426, 68),
         Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
         BackgroundColor3 = Color3.fromRGB(17, 16, 17),
-        BackgroundTransparency = 0.12,
+        BackgroundTransparency = 0.04,
         Text = "",
-        AutoButtonColor = false
+        AutoButtonColor = false,
+        ClipsDescendants = true
     }, pages[tab])
-    round(card, 12)
-    stroke(card, 0.24, 1.15)
+    round(card, 11)
+    stroke(card, 0.18, 1.15)
+
     make("UIGradient", {
         Rotation = 0,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(23, 21, 20)),
-            ColorSequenceKeypoint.new(0.52, Color3.fromRGB(13, 13, 15)),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(27, 23, 19)),
+            ColorSequenceKeypoint.new(0.48, Color3.fromRGB(14, 14, 16)),
             ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 20, 16))
         }),
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.12),
-            NumberSequenceKeypoint.new(0.5, 0.03),
-            NumberSequenceKeypoint.new(1, 0.12)
+            NumberSequenceKeypoint.new(0, 0.08),
+            NumberSequenceKeypoint.new(0.52, 0.02),
+            NumberSequenceKeypoint.new(1, 0.08)
         })
     }, card)
 
-    -- Fine corner flourishes, kept subtle so the card remains readable.
-    for _, c in ipairs({
-        {12, 8, 11, 1, 35}, {12, 8, 1, 9, 0},
-        {414, 8, 11, 1, -35}, {414, 8, 1, 9, 0},
-        {12, 60, 11, 1, -35}, {12, 60, 1, 9, 0},
-        {414, 60, 11, 1, 35}, {414, 60, 1, 9, 0}
-    }) do
-        shape(card, c[1], c[2], c[3], c[4], c[5], 0.22, 1)
-    end
+    local inset = make("Frame", {
+        Position = UDim2.fromOffset(4, 4),
+        Size = UDim2.new(1, -8, 1, -8),
+        BackgroundTransparency = 1
+    }, card)
+    round(inset, 9)
+    stroke(inset, 0.82, 0.65)
 
-    -- Geometric emblem behind the existing functional icon.
-    local badge = shape(card, 45, 34, 39, 39, 45, 1, 7)
-    stroke(badge, 0.48, 1)
-    local inner = shape(card, 45, 34, 32, 32, 45, 1, 6)
-    stroke(inner, 0.78, 1)
-    icon(card, 45, 34)
+    cardCorner(card, 10, 8, 1, 1)
+    cardCorner(card, 416, 8, -1, 1)
+    cardCorner(card, 10, 60, 1, -1)
+    cardCorner(card, 416, 60, -1, -1)
 
-    shape(card, 82, 34, 1, 39, 0, 0.48)
-    label(card, title, 96, 10, 238, 26, 18, WHITE)
-    label(card, desc, 96, 39, 250, 18, 11, GREY, true)
-    flare(card, 326, 37, 105, -22)
+    local badge = shape(card, 45, 34, 42, 42, 45, 1, 7)
+    stroke(badge, 0.35, 1.15)
+    local inner = shape(card, 45, 34, 34, 34, 45, 1, 6)
+    stroke(inner, 0.78, 0.7)
+
+    shape(card, 82, 34, 1, 39, 0, 0.52)
+    label(card, title, 96, 8, 238, 27, 18, WHITE)
+    label(card, desc, 96, 38, 250, 18, 11, GREY, true)
+    flare(card, 326, 37, 112, -24)
 
     local track = make("Frame", {
         Size = UDim2.fromOffset(44, 22),
@@ -295,7 +310,7 @@ local function toggle(tab, title, desc, index, icon, callback)
         BackgroundColor3 = Color3.fromRGB(12, 12, 14)
     }, card)
     round(track, 11)
-    stroke(track, 0.28, 1)
+    stroke(track, 0.25, 1)
     local knob = make("Frame", {
         Size = UDim2.fromOffset(18, 18),
         Position = UDim2.fromOffset(2, 2),
@@ -310,7 +325,7 @@ local function toggle(tab, title, desc, index, icon, callback)
             Position = UDim2.fromOffset(on and 24 or 2, 2)
         }):Play()
         TweenService:Create(track, TweenInfo.new(0.15), {
-            BackgroundColor3 = on and Color3.fromRGB(174, 137, 78) or Color3.fromRGB(12, 12, 14)
+            BackgroundColor3 = on and Color3.fromRGB(164, 128, 75) or Color3.fromRGB(12, 12, 14)
         }):Play()
         callback(on)
     end)
@@ -325,59 +340,8 @@ toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, swords, function(
 toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, refresh, function(on) autoRetry, clickedRetry = on, false end)
 show("Combat")
 
--- Background gambar: bg.png harus berada di root repository GitHub
-local BG_URL = "https://raw.githubusercontent.com/Gelboy26/AURA-RIDER/main/bg.png"
-
-task.spawn(function()
-    local getasset = getcustomasset or getsynasset
-    if not (getasset and writefile) then
-        warn("[Aura] Executor tidak mendukung getcustomasset/getsynasset atau writefile")
-        return
-    end
-
-    local ok, asset = pcall(function()
-        local data = game:HttpGet(BG_URL)
-        assert(data:sub(1, 4) == "\\137PNG", "File yang diunduh bukan PNG")
-        writefile("katsu_bg.png", data)
-        return getasset("katsu_bg.png")
-    end)
-
-    if not ok then
-        warn("[Aura] Gagal memuat bg.png: " .. tostring(asset))
-        return
-    end
-    if not gui.Parent then return end
-
-    -- Sembunyikan ornamen manual lama agar tidak bertumpuk dengan gambar background.
-    for _, o in ipairs(body:GetChildren()) do
-        if o:IsA("Frame") and o ~= pages.Combat and o ~= pages.Dungeon then
-            o.Visible = false
-        end
-    end
-
-    -- Panel dibuat transparan agar gambar bisa terlihat.
-    panel.BackgroundTransparency = 1
-
-    -- Letakkan gambar di belakang seluruh elemen UI.
-    local img = make("ImageLabel", {
-        Name = "DecorativeBackground",
-        Position = UDim2.fromOffset(0, 0),
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = asset,
-        ScaleType = Enum.ScaleType.Crop,
-        ZIndex = 1,
-        Active = false
-    }, panel)
-    round(img, 8)
-
-    -- Naikkan elemen UI yang sudah ada agar tetap bisa dilihat dan diklik.
-    for _, o in ipairs(panel:GetDescendants()) do
-        if o:IsA("GuiObject") and o ~= img then
-            o.ZIndex = math.max(o.ZIndex, 2)
-        end
-    end
-end)
+-- Background is built from native UI layers; the old bg.png is intentionally not loaded.
+-- This removes the arch/window artwork from the previous background image.
 
 local function minimize()
     body.Visible = not body.Visible
