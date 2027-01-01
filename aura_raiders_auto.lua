@@ -3,16 +3,19 @@ local Players = game:GetService("Players")
 local VIM = game:GetService("VirtualInputManager")
 local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
 
--- Prioritas 1: damage per hit. Prioritas 2: ultimate/aura. Edit kata kuncinya di sini.
+-- Prioritas 1: damage per hit. Prioritas 2: ultimate/aura. Prioritas 3: hits. Edit kata kuncinya di sini.
 local TIERS = {
     {"damage", "hit harder", "hits harder", "stronger", "crit"},
     {"ultimate", "aura"},
+    {"hit", "attack", "swing", "strike"},
 }
 -- Kata yang bikin "damage" berarti pertahanan, bukan serangan
 local DEFENSE = {"less damage", "damage taken", "take damage", "reduce damage", "block"}
 
 local autoPower, autoRetry = false, false
 local pickedPower, clickedRetry = false, false
+local autoAttack, menuOpen = false, false
+local autoWalk = false
 
 local old = pg:FindFirstChild("AuraAuto")
 if old then old:Destroy() end
@@ -104,7 +107,7 @@ local function make(class, props, parent)
 end
 local function round(o) make("UICorner", {CornerRadius = UDim.new(0, 8)}, o) end
 
-local panel = make("Frame", {Size = UDim2.fromOffset(220, 160), Position = UDim2.new(0, 12, 0.3, 0),
+local panel = make("Frame", {Size = UDim2.fromOffset(220, 240), Position = UDim2.new(0, 12, 0.3, 0),
     BackgroundColor3 = Color3.fromRGB(18, 22, 35), Active = true}, gui)
 round(panel)
 make("UIStroke", {Color = Color3.fromRGB(255, 200, 80), Thickness = 2}, panel)
@@ -137,13 +140,15 @@ end
 
 toggle("Auto Power", 4, function(on) autoPower, pickedPower = on, false end)
 toggle("Auto Play Again", 44, function(on) autoRetry, clickedRetry = on, false end)
-make("TextLabel", {Size = UDim2.new(1, -20, 0, 30), Position = UDim2.fromOffset(10, 86),
+toggle("Auto Attack", 84, function(on) autoAttack = on end)
+toggle("Auto Walk", 124, function(on) autoWalk = on end)
+make("TextLabel", {Size = UDim2.new(1, -20, 0, 30), Position = UDim2.fromOffset(10, 166),
     BackgroundTransparency = 1, Text = "Right Shift: minimize", Font = Enum.Font.Gotham,
     TextSize = 12, TextColor3 = Color3.fromRGB(150, 160, 190)}, body)
 
 local function minimize()
     body.Visible = not body.Visible
-    panel.Size = UDim2.fromOffset(220, body.Visible and 160 or 36)
+    panel.Size = UDim2.fromOffset(220, body.Visible and 240 or 36)
     minBtn.Text = body.Visible and "-" or "+"
 end
 minBtn.MouseButton1Click:Connect(minimize)
@@ -177,6 +182,7 @@ end)
 task.spawn(function()
     while gui.Parent do
         local title, cards, retry = scan()
+        menuOpen = title or retry ~= nil
 
         -- reset kunci hanya setelah menunya hilang
         if not title then pickedPower = false end
@@ -203,5 +209,61 @@ task.spawn(function()
         end
 
         task.wait(0.5)
+    end
+end)
+
+-- Auto attack: klik kiri di tengah layar, berhenti saat menu terbuka
+task.spawn(function()
+    while gui.Parent do
+        if autoAttack and not menuOpen then
+            local c = workspace.CurrentCamera.ViewportSize / 2
+            VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, game, 0)
+            task.wait(0.05)
+            VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, game, 0)
+        end
+        task.wait(0.3)
+    end
+end)
+
+-- Auto walk: jalan ke musuh terdekat, kalau sudah habis jalan ke pintu/portal
+local PathfindingService = game:GetService("PathfindingService")
+local EXIT_WORDS = {"portal", "door", "gate", "exit"} -- tebakan nama, edit kalau perlu
+
+local function nearestTarget(root)
+    local enemy, exit, enemyDist, exitDist = nil, nil, math.huge, math.huge
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("Humanoid") and d.Health > 0 then
+            local model = d.Parent
+            local part = model:FindFirstChild("HumanoidRootPart")
+            if part and not Players:GetPlayerFromCharacter(model) then
+                local dist = (part.Position - root.Position).Magnitude
+                if dist < enemyDist then enemy, enemyDist = part, dist end
+            end
+        elseif d:IsA("BasePart") and has(d.Name:lower(), EXIT_WORDS) then
+            local dist = (d.Position - root.Position).Magnitude
+            if dist < exitDist then exit, exitDist = d, dist end
+        end
+    end
+    return enemy, exit
+end
+
+task.spawn(function()
+    while gui.Parent do
+        local char = Players.LocalPlayer.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if autoWalk and not menuOpen and root and hum and hum.Health > 0 then
+            local enemy, exit = nearestTarget(root)
+            local target = enemy or exit
+            if target then
+                local path = PathfindingService:CreatePath()
+                local ok = pcall(function() path:ComputeAsync(root.Position, target.Position) end)
+                local points = ok and path:GetWaypoints() or {}
+                local nextPoint = points[2] and points[2].Position or target.Position
+                if points[2] and points[2].Action == Enum.PathWaypointAction.Jump then hum.Jump = true end
+                hum:MoveTo(nextPoint)
+            end
+        end
+        task.wait(0.25)
     end
 end)
