@@ -101,8 +101,8 @@ local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local autoSkill = false
 
-local BG, SIDE, CARD = Color3.fromRGB(15, 16, 24), Color3.fromRGB(21, 23, 34), Color3.fromRGB(28, 31, 46)
-local ACCENT, WHITE, GREY = Color3.fromRGB(140, 100, 255), Color3.new(1, 1, 1), Color3.fromRGB(140, 145, 170)
+local BG, SIDE, CARD = Color3.fromRGB(12, 12, 14), Color3.fromRGB(18, 18, 22), Color3.fromRGB(27, 26, 31)
+local ACCENT, WHITE, GREY = Color3.fromRGB(205, 170, 105), Color3.fromRGB(240, 236, 228), Color3.fromRGB(145, 138, 128)
 
 local function make(class, props, parent)
     local o = Instance.new(class)
@@ -124,8 +124,11 @@ make("UIStroke", {Color = ACCENT, Thickness = 1.5, Transparency = 0.3}, panel)
 
 local header = make("Frame", {Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = SIDE,
     BorderSizePixel = 0, Active = true}, panel)
-label(header, "AURA HUB", 14, 0, 100, 40, 16, ACCENT, Enum.Font.GothamBlack)
-label(header, "Aura Raiders  |  Right Shift", 118, 0, 220, 40, 12, GREY)
+label(header, "Katsu", 16, 0, 100, 40, 26, ACCENT, Enum.Font.Bodoni)
+make("Frame", {Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), BorderSizePixel = 0,
+    BackgroundColor3 = ACCENT, BackgroundTransparency = 0.5}, header)
+make("UIGradient", {Rotation = 45, Color = ColorSequence.new(WHITE, Color3.fromRGB(190, 180, 200))}, panel)
+label(header, "Aura Raiders  |  Right Shift", 100, 0, 220, 40, 12, GREY)
 local minBtn = make("TextButton", {Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -34, 0, 6),
     BackgroundColor3 = CARD, Text = "-", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 18}, header)
 round(minBtn)
@@ -312,5 +315,31 @@ task.spawn(function()
             end
         end
         task.wait(0.25)
+    end
+end)
+
+-- Auto skip: selalu aktif, tekan F saat tombol "Skip [F]" terlihat
+local function skipShown()
+    for _, d in ipairs(pg:GetDescendants()) do
+        if (d:IsA("TextLabel") or d:IsA("TextButton")) and not d:IsDescendantOf(gui) then
+            local text = d.Text:lower()
+            if text:find("skip", 1, true) and textOf(d.Parent):find("%f[%a]f%f[%A]") and visible(d) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+task.spawn(function()
+    while gui.Parent do
+        if skipShown() and not UIS:GetFocusedTextBox() then
+            task.wait(0.3)
+            VIM:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+            task.wait(0.05)
+            VIM:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+            task.wait(1) -- kalau tombolnya masih ada, baru tekan lagi
+        end
+        task.wait(0.2)
     end
 end)
