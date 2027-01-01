@@ -127,9 +127,12 @@ local function label(parent, text, x, y, w, h, size, color, italic)
 end
 -- kotak / garis dekorasi, x dan y = titik tengah
 local function shape(parent, x, y, w, h, rot, alpha, r)
+    -- Icon drawings can request a higher ZIndex through the parent attribute.
+    -- All other decorative shapes retain the original default layer.
+    local drawZ = parent:GetAttribute("KatsuDrawZIndex") or 1
     local o = make("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
         Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = ACCENT,
-        BackgroundTransparency = alpha or 0, BorderSizePixel = 0}, parent)
+        BackgroundTransparency = alpha or 0, BorderSizePixel = 0, ZIndex = drawZ}, parent)
     if r then round(o, r) end
     return o
 end
@@ -305,24 +308,11 @@ local function toggle(tab, title, desc, index, icon, callback)
     inner.ZIndex = 5
     stroke(inner, 0.82, 0.65)
 
-    -- Isolated icon layer with explicit global ZIndex so drawn icon pieces remain visible.
-    local iconHost = make("Frame", {
-        Name = "IconArtwork",
-        Position = UDim2.fromOffset(21, 10),
-        Size = UDim2.fromOffset(48, 48),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ClipsDescendants = false,
-        ZIndex = 20
-    }, card)
-    icon(iconHost, 24, 24)
-    iconHost.ZIndex = 20
-    for _, obj in ipairs(iconHost:GetDescendants()) do
-        if obj:IsA("GuiObject") then
-            obj.ZIndex = 21
-            obj.Visible = true
-        end
-    end
+    -- Draw icon parts as direct card children at a controlled layer.
+    -- This avoids nested ZIndex ordering issues with Roblox ScreenGui rendering.
+    card:SetAttribute("KatsuDrawZIndex", 7)
+    icon(card, 45, 34)
+    card:SetAttribute("KatsuDrawZIndex", nil)
 
     local divider = shape(card, 82, 34, 1, 39, 0, 0.5)
     divider.ZIndex = 5
