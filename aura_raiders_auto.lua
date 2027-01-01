@@ -1,4 +1,4 @@
--- Aura Raiders: Katsu UI + Auto Power / Auto Play Again / Combat helpers
+-- Aura Raiders: Auto Power + Auto Play Again
 local Players = game:GetService("Players")
 local VIM = game:GetService("VirtualInputManager")
 local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -20,11 +20,8 @@ local autoWalk = false
 local old = pg:FindFirstChild("AuraAuto")
 if old then old:Destroy() end
 local gui = Instance.new("ScreenGui")
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name, gui.ResetOnSpawn, gui.Parent = "AuraAuto", false, pg
-local BUILD_ID = "KATSU-STAR-BODONI-20270101"
-gui:SetAttribute("BuildID", BUILD_ID)
-print("[Katsu] Loaded build: " .. BUILD_ID)
 
 local function visible(obj)
     local cur = obj
@@ -33,10 +30,8 @@ local function visible(obj)
         if cur:IsA("ScreenGui") and not cur.Enabled then return false end
         cur = cur.Parent
     end
-    local camera = workspace.CurrentCamera
-    if not camera then return false end
     local pos, size = obj.AbsolutePosition, obj.AbsoluteSize
-    local screen = camera.ViewportSize
+    local screen = workspace.CurrentCamera.ViewportSize
     return size.X > 0 and pos.X < screen.X and pos.Y < screen.Y
         and pos.X + size.X > 0 and pos.Y + size.Y > 0
 end
@@ -97,34 +92,18 @@ local function pressNumber(n)
 end
 
 local function click(btn)
-    if not btn or not btn:IsA("GuiButton") then return false end
-
-    if typeof(firesignal) == "function" then
-        local signal = btn.Activated
-        if typeof(getconnections) == "function" then
-            local ok, connections = pcall(getconnections, btn.Activated)
-            if ok and type(connections) == "table" and #connections == 0 then
-                signal = btn.MouseButton1Click
-            end
-        end
-
-        local ok = pcall(firesignal, signal)
-        if ok then return true end
-    end
-
-    -- Roblox's built-in activation is a safe fallback when the executor
-    -- does not expose firesignal.
-    local ok = pcall(function() btn:Activate() end)
-    if not ok then warn("[Aura] Tombol Play Again tidak bisa diaktifkan.") end
-    return ok
+    if not firesignal then pcall(function() btn:Activate() end) return end
+    local signal = btn.MouseButton1Click
+    if getconnections and #getconnections(signal) == 0 then signal = btn.Activated end
+    firesignal(signal)
 end
 
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local autoSkill = false
 
-local BG, SIDE, CARD = Color3.fromRGB(10, 10, 12), Color3.fromRGB(15, 15, 17), Color3.fromRGB(20, 19, 20)
-local ACCENT, WHITE, GREY = Color3.fromRGB(184, 148, 91), Color3.fromRGB(235, 230, 220), Color3.fromRGB(139, 132, 121)
+local BG, SIDE, CARD = Color3.fromRGB(6, 11, 10), Color3.fromRGB(9, 16, 14), Color3.fromRGB(12, 22, 19)
+local ACCENT, WHITE, GREY = Color3.fromRGB(45, 200, 135), Color3.fromRGB(228, 244, 238), Color3.fromRGB(120, 160, 165)
 
 local function make(class, props, parent)
     local o = Instance.new(class)
@@ -142,19 +121,15 @@ local function serif(italic)
         italic and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
 end
 local function label(parent, text, x, y, w, h, size, color, italic)
-    local parentZ = parent:IsA("GuiObject") and parent.ZIndex or 1
     return make("TextLabel", {Text = text, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
         BackgroundTransparency = 1, TextSize = size, TextColor3 = color or WHITE, FontFace = serif(italic),
-        TextXAlignment = Enum.TextXAlignment.Left, ZIndex = math.min(parentZ + 1, 20)}, parent)
+        TextXAlignment = Enum.TextXAlignment.Left}, parent)
 end
 -- kotak / garis dekorasi, x dan y = titik tengah
 local function shape(parent, x, y, w, h, rot, alpha, r)
-    local requestedZ = parent:GetAttribute("KatsuDrawZIndex")
-    local parentZ = parent:IsA("GuiObject") and parent.ZIndex or 1
-    local drawZ = (type(requestedZ) == "number") and requestedZ or math.min(parentZ + 1, 20)
     local o = make("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
         Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = ACCENT,
-        BackgroundTransparency = alpha or 0, BorderSizePixel = 0, ZIndex = drawZ}, parent)
+        BackgroundTransparency = alpha or 0, BorderSizePixel = 0}, parent)
     if r then round(o, r) end
     return o
 end
@@ -163,49 +138,11 @@ local function flare(parent, x, y, w, rot)
     make("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
         NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1)})}, o)
 end
--- Thin geometric outline used for the Art-Deco hexagonal feature medallions.
-local function polygonOutline(parent, cx, cy, radius, sides, rotation, thickness, transparency)
-    local points = {}
-    for i = 0, sides - 1 do
-        local angle = math.rad(rotation + i * (360 / sides))
-        points[#points + 1] = {x = cx + math.cos(angle) * radius, y = cy + math.sin(angle) * radius}
-    end
-    for i = 1, sides do
-        local a = points[i]
-        local b = points[(i % sides) + 1]
-        local dx, dy = b.x - a.x, b.y - a.y
-        local length = math.sqrt(dx * dx + dy * dy)
-        local angle = math.deg(math.atan2(dy, dx))
-        shape(parent, (a.x + b.x) / 2, (a.y + b.y) / 2,
-            length, thickness or 1.3, angle, transparency or 0.2, 1)
-    end
-end
 -- semua ikon digambar dari bentuk, tanpa simbol font
--- Four-point Art-Deco star silhouette (not a plus sign).
--- Built from eight connected strokes so it does not depend on font glyph support.
 local function sparkle(p, x, y, size)
-    local outer = size / 2
-    local inner = size * 0.145
-    local points = {}
-    for i = 0, 7 do
-        local angle = math.rad(-90 + i * 45)
-        local radius = (i % 2 == 0) and outer or inner
-        points[#points + 1] = {
-            x = x + math.cos(angle) * radius,
-            y = y + math.sin(angle) * radius
-        }
-    end
-    for i = 1, 8 do
-        local a = points[i]
-        local b = points[(i % 8) + 1]
-        local dx, dy = b.x - a.x, b.y - a.y
-        local length = math.sqrt(dx * dx + dy * dy)
-        local angle = math.deg(math.atan2(dy, dx))
-        shape(p, (a.x + b.x) / 2, (a.y + b.y) / 2,
-            length, math.max(1.5, size * 0.075), angle, 0.02, 1)
-    end
-    -- Small central diamond gives the star a refined, jewel-like center.
-    shape(p, x, y, size * 0.13, size * 0.13, 45, 0.02, 1)
+    shape(p, x, y, 2, size, 0, 0, 2)
+    shape(p, x, y, size, 2, 0, 0, 2)
+    shape(p, x, y, size / 3, size / 3, 45)
 end
 local function swords(p, x, y)
     for _, d in ipairs({1, -1}) do
@@ -240,22 +177,11 @@ local function bolt(p, x, y) sparkle(p, x, y, 24) end
 local panel = make("Frame", {Size = UDim2.fromOffset(600, 338), Position = UDim2.new(0.5, -300, 0.5, -169),
     BackgroundColor3 = BG, ClipsDescendants = true, Active = true}, gui)
 round(panel, 8)
-stroke(panel, 0.48, 1)
-make("UIGradient", {
-    Rotation = 0,
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(17, 16, 17)),
-        ColorSequenceKeypoint.new(0.55, Color3.fromRGB(10, 10, 12)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 14, 12))
-    })
-}, panel)
+stroke(panel, 0.4).Color = Color3.fromRGB(55, 190, 200)
 
 local header = make("Frame", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Active = true}, panel)
 sparkle(header, 34, 21, 24)
-local katsuLabel = label(header, "Katsu", 56, 0, 96, 40, 29, Color3.fromRGB(231, 201, 151), true)
-katsuLabel.FontFace = Font.new("rbxasset://fonts/families/Bodoni.json", Enum.FontWeight.Medium, Enum.FontStyle.Italic)
-katsuLabel.TextStrokeColor3 = Color3.fromRGB(122, 91, 52)
-katsuLabel.TextStrokeTransparency = 0.82
+label(header, "Katsu", 56, 0, 90, 40, 27, Color3.fromRGB(130, 255, 205), true)
 shape(header, 151, 21, 1, 18, 0, 0.4)
 label(header, "Aura Raiders", 168, 0, 120, 42, 12)
 shape(header, 300, 41, 600, 1, 0, 0.35)
@@ -274,15 +200,21 @@ closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 local body = make("Frame", {Size = UDim2.fromOffset(600, 296), Position = UDim2.fromOffset(0, 42),
     BackgroundTransparency = 1}, panel)
--- Sidebar divider and restrained vertical Art-Deco ornament from the master reference.
-shape(body, 132, 148, 1, 296, 0, 0.48)
-shape(body, 66, 226, 1, 112, 0, 0.48)
-shape(body, 66, 226, 9, 9, 45, 0.06, 1)
-shape(body, 66, 226, 4, 4, 45, 0.02, 1)
-
--- Muted diagonal accents behind the content cards.
-flare(body, 430, 255, 260, -20)
-flare(body, 470, 270, 190, -8)
+-- sidebar: lengkungan dan daun
+shape(body, 132, 148, 1, 296, 0, 0.6)
+for _, arch in ipairs({{10, 2, 110, 292, 55}, {21, 148, 96, 146, 48}}) do
+    local o = make("Frame", {Position = UDim2.fromOffset(arch[1], arch[2]), Size = UDim2.fromOffset(arch[3], arch[4]),
+        BackgroundTransparency = 1}, body)
+    round(o, arch[5])
+    stroke(o, 0.8)
+end
+sparkle(body, 72, 148, 14)
+shape(body, 32, 262, 1, 60, -35, 0.4)
+for _, l in ipairs({{14, 232, 55}, {40, 238, 10}, {22, 256, 70}, {55, 256, 45}, {43, 276, 75}, {72, 278, 25}}) do
+    shape(body, l[1], l[2], 8, 25, l[3], 0.6, 12)
+end
+flare(body, 430, 255, 320, -20)
+flare(body, 470, 270, 250, -8)
 
 local pages, tabs = {}, {}
 local function show(name)
@@ -297,131 +229,42 @@ end
 local function addTab(name, index, icon)
     pages[name] = make("Frame", {Size = UDim2.fromOffset(468, 296), Position = UDim2.fromOffset(132, 0),
         BackgroundTransparency = 1, Visible = false}, body)
-    local o = make("TextButton", {
-        Size = UDim2.fromOffset(112, 37),
-        Position = UDim2.fromOffset(14, 30 + (index - 1) * 48),
-        BackgroundColor3 = Color3.fromRGB(25, 22, 19),
-        BackgroundTransparency = 0.28,
-        Text = "",
-        AutoButtonColor = false
-    }, body)
-    round(o, 9)
-    tabs[name] = {button = o, glow = stroke(o, 0.42, 1)}
-    o:SetAttribute("KatsuDrawZIndex", 3)
+    local o = make("TextButton", {Size = UDim2.fromOffset(112, 37), Position = UDim2.fromOffset(14, 30 + (index - 1) * 48),
+        BackgroundColor3 = ACCENT, Text = "", AutoButtonColor = false}, body)
+    round(o)
+    tabs[name] = {button = o, glow = stroke(o)}
     icon(o, 24, 18)
-    o:SetAttribute("KatsuDrawZIndex", nil)
-    local tabLabel = label(o, name, 48, 0, 62, 37, 13)
-    tabLabel.ZIndex = 3
+    label(o, name, 48, 0, 62, 37, 13)
     o.MouseButton1Click:Connect(function() show(name) end)
 end
 
-local function cardCorner(parent, x, y, sx, sy)
-    -- Restrained stepped Art-Deco corner: two long strokes, two short inner cuts,
-    -- and a tiny diamond. It keeps the existing card silhouette and dimensions.
-    shape(parent, x + sx * 8, y + sy * 2, 14, 1.35, -sx * sy * 18, 0.10, 1)
-    shape(parent, x + sx * 2, y + sy * 8, 1.35, 14, sx * sy * 18, 0.10, 1)
-    shape(parent, x + sx * 15, y + sy * 5, 7, 1.1, -sx * sy * 34, 0.18, 1)
-    shape(parent, x + sx * 5, y + sy * 15, 1.1, 7, sx * sy * 34, 0.18, 1)
-    shape(parent, x + sx * 15, y + sy * 15, 3, 3, 45, 0.06, 1)
-end
-
 local function toggle(tab, title, desc, index, icon, callback)
-    local card = make("TextButton", {
-        Name = "Card_" .. title:gsub("%s+", ""),
-        Size = UDim2.fromOffset(426, 68),
-        Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
-        BackgroundColor3 = Color3.fromRGB(19, 18, 18),
-        BackgroundTransparency = 0.02,
-        Text = "",
-        AutoButtonColor = false,
-        ClipsDescendants = true
-    }, pages[tab])
-    round(card, 11)
-    stroke(card, 0.12, 1.25)
-
-    make("UIGradient", {
-        Rotation = 0,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(29, 24, 19)),
-            ColorSequenceKeypoint.new(0.46, Color3.fromRGB(17, 16, 17)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 21, 17))
-        }),
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.05),
-            NumberSequenceKeypoint.new(0.5, 0.01),
-            NumberSequenceKeypoint.new(1, 0.05)
-        })
-    }, card)
-
-    local inset = make("Frame", {
-        Position = UDim2.fromOffset(4, 4),
-        Size = UDim2.new(1, -8, 1, -8),
-        BackgroundTransparency = 1,
-        ZIndex = 2
-    }, card)
-    round(inset, 9)
-    stroke(inset, 0.78, 0.65)
-
-    cardCorner(card, 10, 8, 1, 1)
-    cardCorner(card, 416, 8, -1, 1)
-    cardCorner(card, 10, 60, 1, -1)
-    cardCorner(card, 416, 60, -1, -1)
-
-    -- Hexagonal Art-Deco medallion from the approved master reference.
-    -- Keep the same center/footprint so text, divider, and toggle positions do not move.
-    local badge = make("Frame", {
-        Name = "FeatureMedallion",
-        Position = UDim2.fromOffset(22, 11),
-        Size = UDim2.fromOffset(46, 46),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = 5
-    }, card)
-    badge:SetAttribute("KatsuDrawZIndex", 6)
-    polygonOutline(badge, 23, 23, 21, 6, -90, 1.35, 0.20)
-    polygonOutline(badge, 23, 23, 18.5, 6, -90, 0.75, 0.72)
-
-    -- Icon strokes are drawn above the hexagon, without changing the card layout.
-    badge:SetAttribute("KatsuDrawZIndex", 7)
-    icon(badge, 23, 23)
-    badge:SetAttribute("KatsuDrawZIndex", nil)
-
-    local divider = shape(card, 82, 34, 1, 39, 0, 0.48)
-    divider.ZIndex = 3
-
-    local titleLabel = label(card, title, 96, 8, 238, 27, 18, WHITE)
-    titleLabel.ZIndex = 4
-    local descLabel = label(card, desc, 96, 38, 250, 18, 11, GREY, true)
-    descLabel.ZIndex = 4
-
-    -- Subtle diagonal champagne streak on the right side.
-    flare(card, 326, 37, 142, -24)
-
-    local track = make("Frame", {
-        Size = UDim2.fromOffset(44, 22),
-        Position = UDim2.fromOffset(364, 23),
-        BackgroundColor3 = Color3.fromRGB(12, 12, 14),
-        ZIndex = 5
-    }, card)
+    local card = make("TextButton", {Size = UDim2.fromOffset(426, 68), Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
+        BackgroundColor3 = CARD, Text = "", AutoButtonColor = false}, pages[tab])
+    round(card, 12)
+    stroke(card, 0.2).Color = Color3.fromRGB(55, 190, 200)
+    for _, c in ipairs({{10, 10}, {416, 10}, {10, 58}, {416, 58}}) do
+        sparkle(card, c[1], c[2], 9)
+    end
+    local badge = shape(card, 45, 34, 44, 44, 0, 0.95, 16)
+    stroke(badge, 0.7)
+    icon(card, 45, 34)
+    shape(card, 82, 34, 1, 38, 0, 0.6)
+    label(card, title, 96, 12, 230, 24, 18)
+    label(card, desc, 96, 40, 250, 18, 11, GREY, true)
+    flare(card, 325, 38, 100, -22)
+    local track = make("Frame", {Size = UDim2.fromOffset(44, 22), Position = UDim2.fromOffset(364, 23),
+        BackgroundColor3 = BG}, card)
     round(track, 11)
-    stroke(track, 0.20, 1)
-    local knob = make("Frame", {
-        Size = UDim2.fromOffset(18, 18),
-        Position = UDim2.fromOffset(2, 2),
-        BackgroundColor3 = WHITE,
-        ZIndex = 6
-    }, track)
+    stroke(track, 0.3)
+    local knob = make("Frame", {Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(2, 2),
+        BackgroundColor3 = WHITE}, track)
     round(knob, 9)
-
     local on = false
     card.MouseButton1Click:Connect(function()
         on = not on
-        TweenService:Create(knob, TweenInfo.new(0.15), {
-            Position = UDim2.fromOffset(on and 24 or 2, 2)
-        }):Play()
-        TweenService:Create(track, TweenInfo.new(0.15), {
-            BackgroundColor3 = on and Color3.fromRGB(164, 128, 75) or Color3.fromRGB(12, 12, 14)
-        }):Play()
+        TweenService:Create(knob, TweenInfo.new(0.15), {Position = UDim2.fromOffset(on and 24 or 2, 2)}):Play()
+        TweenService:Create(track, TweenInfo.new(0.15), {BackgroundColor3 = on and ACCENT or BG}):Play()
         callback(on)
     end)
 end
@@ -435,7 +278,25 @@ toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, swords, function(
 toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, refresh, function(on) autoRetry, clickedRetry = on, false end)
 show("Combat")
 
--- Background is rendered by the native UI. No external bg.png is required.
+-- Background gambar (opsional): upload bg.png ke repo GitHub yang sama
+local BG_URL = "https://raw.githubusercontent.com/Gelboy26/AURA-RIDER/main/bg.png"
+task.spawn(function()
+    local getasset = getcustomasset or getsynasset
+    if not (getasset and writefile) then return end
+    local ok, asset = pcall(function()
+        local data = game:HttpGet(BG_URL)
+        assert(data:sub(2, 4) == "PNG", "bukan file PNG")
+        writefile("katsu_bg.png", data)
+        return getasset("katsu_bg.png")
+    end)
+    if not ok or not gui.Parent then return end
+    for _, o in ipairs(body:GetChildren()) do
+        if o:IsA("Frame") and o ~= pages.Combat and o ~= pages.Dungeon then o.Visible = false end
+    end
+    local img = make("ImageLabel", {Size = UDim2.fromOffset(600, 338), BackgroundTransparency = 1,
+        Image = asset, ScaleType = Enum.ScaleType.Crop, ZIndex = 0}, panel)
+    round(img, 8)
+end)
 
 local function minimize()
     body.Visible = not body.Visible
@@ -557,28 +418,18 @@ task.spawn(function()
         local root = char and char:FindFirstChild("HumanoidRootPart")
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         if autoWalk and not menuOpen and root and hum and hum.Health > 0 then
-            -- Workspace descendant scans and path computation are intentionally
-            -- rate-limited to avoid repeatedly restarting MoveTo every 0.25 sec.
             local enemy, exit = nearestTarget(root)
             local target = enemy or exit
             if target then
-                local ok, points = pcall(function()
-                    local path = PathfindingService:CreatePath()
-                    path:ComputeAsync(root.Position, target.Position)
-                    if path.Status == Enum.PathStatus.Success then
-                        return path:GetWaypoints()
-                    end
-                    return {}
-                end)
-                if not ok or type(points) ~= "table" then points = {} end
+                local path = PathfindingService:CreatePath()
+                local ok = pcall(function() path:ComputeAsync(root.Position, target.Position) end)
+                local points = ok and path:GetWaypoints() or {}
                 local nextPoint = points[2] and points[2].Position or target.Position
-                if points[2] and points[2].Action == Enum.PathWaypointAction.Jump then
-                    hum.Jump = true
-                end
+                if points[2] and points[2].Action == Enum.PathWaypointAction.Jump then hum.Jump = true end
                 hum:MoveTo(nextPoint)
             end
         end
-        task.wait(0.9)
+        task.wait(0.25)
     end
 end)
 
@@ -607,42 +458,5 @@ task.spawn(function()
         task.wait(0.2)
     end
 end)
--- Tema Emerald Dark
-local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
-local function key(c) return c:ToHex() end
-local MAP = {}
-for _, p in ipairs({
-    {rgb(10,10,12), rgb(6,11,10)},     {rgb(15,15,17), rgb(9,16,14)},
-    {rgb(20,19,20), rgb(12,20,18)},    {rgb(25,22,19), rgb(13,34,28)},
-    {rgb(19,18,18), rgb(10,18,16)},    {rgb(12,12,14), rgb(5,10,9)},
-    {rgb(17,16,17), rgb(9,18,16)},     {rgb(17,14,12), rgb(6,20,24)},
-    {rgb(29,24,19), rgb(12,36,27)},    {rgb(25,21,17), rgb(10,28,34)},
-    {rgb(184,148,91), rgb(45,200,135)},{rgb(164,128,75), rgb(30,190,145)},
-    {rgb(231,201,151), rgb(130,255,205)},{rgb(122,91,52), rgb(20,130,140)},
-    {rgb(235,230,220), rgb(228,244,238)},{rgb(139,132,121), rgb(120,160,165)},
-}) do MAP[key(p[1])] = p[2] end
 
-local function paint(o, prop)
-    local new = MAP[key(o[prop])]
-    if new then o[prop] = new end
-end
-
-for _, o in ipairs(gui:GetDescendants()) do
-    if o:IsA("GuiObject") then
-        paint(o, "BackgroundColor3")
-        o:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() paint(o, "BackgroundColor3") end)
-        if o:IsA("TextLabel") or o:IsA("TextButton") then
-            paint(o, "TextColor3")
-            paint(o, "TextStrokeColor3")
-        end
-    elseif o:IsA("UIStroke") then
-        -- bingkai kartu dan panel pakai cyan
-        if o.Thickness >= 1 and o.Thickness < 2 then o.Color = rgb(55,190,200) else paint(o, "Color") end
-    elseif o:IsA("UIGradient") then
-        local points = {}
-        for _, k in ipairs(o.Color.Keypoints) do
-            table.insert(points, ColorSequenceKeypoint.new(k.Time, MAP[key(k.Value)] or k.Value))
-        end
-        o.Color = ColorSequence.new(points)
-    end
-end
+warn("[Katsu] TEMA EMERALD AKTIF")
