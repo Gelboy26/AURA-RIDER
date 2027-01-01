@@ -1,4 +1,4 @@
--- Aura Raiders: Auto Power + Auto Play Again | Katsu agreed-design build
+-- Aura Raiders: Auto Power + Auto Play Again
 local Players = game:GetService("Players")
 local VIM = game:GetService("VirtualInputManager")
 local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -20,7 +20,7 @@ local autoWalk = false
 local old = pg:FindFirstChild("AuraAuto")
 if old then old:Destroy() end
 local gui = Instance.new("ScreenGui")
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name, gui.ResetOnSpawn, gui.Parent = "AuraAuto", false, pg
 
 local function visible(obj)
@@ -127,12 +127,9 @@ local function label(parent, text, x, y, w, h, size, color, italic)
 end
 -- kotak / garis dekorasi, x dan y = titik tengah
 local function shape(parent, x, y, w, h, rot, alpha, r)
-    -- Icon drawings can request a higher ZIndex through the parent attribute.
-    -- All other decorative shapes retain the original default layer.
-    local drawZ = parent:GetAttribute("KatsuDrawZIndex") or 1
     local o = make("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
         Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = ACCENT,
-        BackgroundTransparency = alpha or 0, BorderSizePixel = 0, ZIndex = drawZ}, parent)
+        BackgroundTransparency = alpha or 0, BorderSizePixel = 0}, parent)
     if r then round(o, r) end
     return o
 end
@@ -211,11 +208,8 @@ closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 local body = make("Frame", {Size = UDim2.fromOffset(600, 296), Position = UDim2.fromOffset(0, 42),
     BackgroundTransparency = 1}, panel)
--- Clean geometric sidebar: no arch/window artwork.
+-- Clean sidebar: retain only the subtle divider; no arch, window, or dangling diamond.
 shape(body, 132, 148, 1, 296, 0, 0.48)
-shape(body, 66, 218, 1, 76, 0, 0.78)
-shape(body, 66, 218, 10, 10, 45, 0.10)
-shape(body, 66, 218, 4, 4, 0, 0, 1)
 
 -- Muted diagonal accents behind the content cards.
 flare(body, 430, 255, 260, -20)
@@ -250,10 +244,10 @@ local function addTab(name, index, icon)
 end
 
 local function cardCorner(parent, x, y, sx, sy)
-    -- Restrained Art-Deco corner detailing matching the agreed gold card reference.
-    shape(parent, x + sx * 6, y, 13, 1.4, sx * -28, 0.12, 1)
-    shape(parent, x, y + sy * 6, 1.4, 13, sy * -28, 0.12, 1)
-    sparkle(parent, x + sx * 10, y + sy * 10, 7)
+    -- Larger, cleaner Art-Deco corner strokes; no floral or window motif.
+    shape(parent, x + sx * 7, y, 17, 1.5, sx * -30, 0.12, 1)
+    shape(parent, x, y + sy * 7, 1.5, 17, sy * -30, 0.12, 1)
+    shape(parent, x + sx * 13, y + sy * 13, 3, 3, 45, 0.04)
 end
 
 local function toggle(tab, title, desc, index, icon, callback)
@@ -261,83 +255,99 @@ local function toggle(tab, title, desc, index, icon, callback)
         Name = "Card_" .. title:gsub("%s+", ""),
         Size = UDim2.fromOffset(426, 68),
         Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
-        BackgroundColor3 = Color3.fromRGB(17, 16, 17),
+        BackgroundColor3 = Color3.fromRGB(19, 18, 18),
         BackgroundTransparency = 0.02,
         Text = "",
         AutoButtonColor = false,
-        ClipsDescendants = true,
-        ZIndex = 2
+        ClipsDescendants = true
     }, pages[tab])
     round(card, 11)
-    stroke(card, 0.16, 1.2)
+    stroke(card, 0.12, 1.25)
 
     make("UIGradient", {
         Rotation = 0,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 22, 19)),
-            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 14, 16)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 20, 17))
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(29, 24, 19)),
+            ColorSequenceKeypoint.new(0.46, Color3.fromRGB(17, 16, 17)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 21, 17))
         }),
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.06),
+            NumberSequenceKeypoint.new(0, 0.05),
             NumberSequenceKeypoint.new(0.5, 0.01),
-            NumberSequenceKeypoint.new(1, 0.06)
+            NumberSequenceKeypoint.new(1, 0.05)
         })
     }, card)
 
-    -- Fine inset line and four understated corner ornaments.
     local inset = make("Frame", {
         Position = UDim2.fromOffset(4, 4),
         Size = UDim2.new(1, -8, 1, -8),
         BackgroundTransparency = 1,
-        ZIndex = 3
+        ZIndex = 2
     }, card)
     round(inset, 9)
-    stroke(inset, 0.84, 0.65)
+    stroke(inset, 0.78, 0.65)
 
     cardCorner(card, 10, 8, 1, 1)
     cardCorner(card, 416, 8, -1, 1)
     cardCorner(card, 10, 60, 1, -1)
     cardCorner(card, 416, 60, -1, -1)
 
-    -- Circular medallion, as in the approved reference (not an empty diamond).
+    -- Circular medallion matching the approved reference.
     local badge = shape(card, 45, 34, 42, 42, 0, 1, 21)
     badge.ZIndex = 5
-    stroke(badge, 0.34, 1.1)
+    stroke(badge, 0.30, 1.2)
     local inner = shape(card, 45, 34, 34, 34, 0, 1, 17)
     inner.ZIndex = 5
-    stroke(inner, 0.82, 0.65)
+    stroke(inner, 0.82, 0.7)
 
-    -- Draw icon parts as direct card children at a controlled layer.
-    -- This avoids nested ZIndex ordering issues with Roblox ScreenGui rendering.
-    card:SetAttribute("KatsuDrawZIndex", 7)
-    icon(card, 45, 34)
-    card:SetAttribute("KatsuDrawZIndex", nil)
+    -- Reliable visible glyph layer. The previous Frame-based icon artwork
+    -- inherited the wrong ZIndex in Roblox and rendered as an empty medallion.
+    local glyphs = {
+        ["Auto Attack"] = "⚔",
+        ["Auto Power"] = "⚔",
+        ["Auto Skill"] = "✦",
+        ["Auto Walk"] = "»",
+        ["Auto Play Again"] = "↻"
+    }
+    local glyph = make("TextLabel", {
+        Name = "IconArtwork",
+        Position = UDim2.fromOffset(24, 10),
+        Size = UDim2.fromOffset(42, 48),
+        BackgroundTransparency = 1,
+        Text = glyphs[title] or "✦",
+        TextColor3 = ACCENT,
+        TextSize = title == "Auto Walk" and 30 or 27,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        TextTransparency = 0,
+        ZIndex = 20
+    }, card)
 
-    local divider = shape(card, 82, 34, 1, 39, 0, 0.5)
-    divider.ZIndex = 5
+    local divider = shape(card, 82, 34, 1, 39, 0, 0.48)
+    divider.ZIndex = 3
+
     local titleLabel = label(card, title, 96, 8, 238, 27, 18, WHITE)
-    titleLabel.ZIndex = 8
+    titleLabel.ZIndex = 4
     local descLabel = label(card, desc, 96, 38, 250, 18, 11, GREY, true)
-    descLabel.ZIndex = 8
+    descLabel.ZIndex = 4
 
-    -- Muted diagonal champagne light streak on the right, kept behind the switch.
-    local streak = flare(card, 326, 37, 112, -24)
-    streak.ZIndex = 4
+    -- Subtle diagonal champagne streak on the right side.
+    flare(card, 326, 37, 112, -24)
 
     local track = make("Frame", {
         Size = UDim2.fromOffset(44, 22),
         Position = UDim2.fromOffset(364, 23),
         BackgroundColor3 = Color3.fromRGB(12, 12, 14),
-        ZIndex = 10
+        ZIndex = 5
     }, card)
     round(track, 11)
-    stroke(track, 0.22, 1)
+    stroke(track, 0.20, 1)
     local knob = make("Frame", {
         Size = UDim2.fromOffset(18, 18),
         Position = UDim2.fromOffset(2, 2),
         BackgroundColor3 = WHITE,
-        ZIndex = 11
+        ZIndex = 6
     }, track)
     round(knob, 9)
 
@@ -363,8 +373,7 @@ toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, swords, function(
 toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, refresh, function(on) autoRetry, clickedRetry = on, false end)
 show("Combat")
 
--- Background is built from native UI layers; the old bg.png is intentionally not loaded.
--- This removes the arch/window artwork from the previous background image.
+-- Background is rendered by the native UI. No external bg.png is required.
 
 local function minimize()
     body.Visible = not body.Visible
