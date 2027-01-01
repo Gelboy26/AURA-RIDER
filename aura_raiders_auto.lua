@@ -247,10 +247,10 @@ local function addTab(name, index, icon)
 end
 
 local function cardCorner(parent, x, y, sx, sy)
-    -- Geometric Art-Deco corner: short angled strokes and a tiny diamond, no floral shapes.
-    shape(parent, x + sx * 5, y, 12, 1, sx * -32, 0.18, 1)
-    shape(parent, x, y + sy * 5, 1, 12, sy * -32, 0.18, 1)
-    shape(parent, x + sx * 10, y + sy * 10, 4, 4, 45, 0.08)
+    -- Larger, cleaner Art-Deco corner strokes; no floral or window motif.
+    shape(parent, x + sx * 7, y, 17, 1.5, sx * -30, 0.12, 1)
+    shape(parent, x, y + sy * 7, 1.5, 17, sy * -30, 0.12, 1)
+    shape(parent, x + sx * 13, y + sy * 13, 3, 3, 45, 0.04)
 end
 
 local function toggle(tab, title, desc, index, icon, callback)
@@ -258,63 +258,90 @@ local function toggle(tab, title, desc, index, icon, callback)
         Name = "Card_" .. title:gsub("%s+", ""),
         Size = UDim2.fromOffset(426, 68),
         Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
-        BackgroundColor3 = Color3.fromRGB(17, 16, 17),
-        BackgroundTransparency = 0.04,
+        BackgroundColor3 = Color3.fromRGB(19, 18, 18),
+        BackgroundTransparency = 0.02,
         Text = "",
         AutoButtonColor = false,
         ClipsDescendants = true
     }, pages[tab])
     round(card, 11)
-    stroke(card, 0.18, 1.15)
+    stroke(card, 0.12, 1.25)
 
     make("UIGradient", {
         Rotation = 0,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(27, 23, 19)),
-            ColorSequenceKeypoint.new(0.48, Color3.fromRGB(14, 14, 16)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 20, 16))
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(29, 24, 19)),
+            ColorSequenceKeypoint.new(0.46, Color3.fromRGB(17, 16, 17)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 21, 17))
         }),
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.08),
-            NumberSequenceKeypoint.new(0.52, 0.02),
-            NumberSequenceKeypoint.new(1, 0.08)
+            NumberSequenceKeypoint.new(0, 0.05),
+            NumberSequenceKeypoint.new(0.5, 0.01),
+            NumberSequenceKeypoint.new(1, 0.05)
         })
     }, card)
 
     local inset = make("Frame", {
         Position = UDim2.fromOffset(4, 4),
         Size = UDim2.new(1, -8, 1, -8),
-        BackgroundTransparency = 1
+        BackgroundTransparency = 1,
+        ZIndex = 2
     }, card)
     round(inset, 9)
-    stroke(inset, 0.82, 0.65)
+    stroke(inset, 0.78, 0.65)
 
     cardCorner(card, 10, 8, 1, 1)
     cardCorner(card, 416, 8, -1, 1)
     cardCorner(card, 10, 60, 1, -1)
     cardCorner(card, 416, 60, -1, -1)
 
+    -- Dark geometric medallion. The icon is placed in its own raised layer
+    -- so the swords/refresh/skill/walk symbols cannot disappear behind the frame.
     local badge = shape(card, 45, 34, 42, 42, 45, 1, 7)
-    stroke(badge, 0.35, 1.15)
+    badge.ZIndex = 3
+    stroke(badge, 0.30, 1.2)
     local inner = shape(card, 45, 34, 34, 34, 45, 1, 6)
-    stroke(inner, 0.78, 0.7)
+    inner.ZIndex = 3
+    stroke(inner, 0.82, 0.7)
 
-    shape(card, 82, 34, 1, 39, 0, 0.52)
-    label(card, title, 96, 8, 238, 27, 18, WHITE)
-    label(card, desc, 96, 38, 250, 18, 11, GREY, true)
+    local iconHost = make("Frame", {
+        Name = "IconArtwork",
+        Position = UDim2.fromOffset(21, 10),
+        Size = UDim2.fromOffset(48, 48),
+        BackgroundTransparency = 1,
+        ZIndex = 5
+    }, card)
+    icon(iconHost, 24, 24)
+    for _, obj in ipairs(iconHost:GetDescendants()) do
+        if obj:IsA("GuiObject") then
+            obj.ZIndex = 6
+        end
+    end
+
+    local divider = shape(card, 82, 34, 1, 39, 0, 0.48)
+    divider.ZIndex = 3
+
+    local titleLabel = label(card, title, 96, 8, 238, 27, 18, WHITE)
+    titleLabel.ZIndex = 4
+    local descLabel = label(card, desc, 96, 38, 250, 18, 11, GREY, true)
+    descLabel.ZIndex = 4
+
+    -- Subtle diagonal champagne streak on the right side.
     flare(card, 326, 37, 112, -24)
 
     local track = make("Frame", {
         Size = UDim2.fromOffset(44, 22),
         Position = UDim2.fromOffset(364, 23),
-        BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+        BackgroundColor3 = Color3.fromRGB(12, 12, 14),
+        ZIndex = 5
     }, card)
     round(track, 11)
-    stroke(track, 0.25, 1)
+    stroke(track, 0.20, 1)
     local knob = make("Frame", {
         Size = UDim2.fromOffset(18, 18),
         Position = UDim2.fromOffset(2, 2),
-        BackgroundColor3 = WHITE
+        BackgroundColor3 = WHITE,
+        ZIndex = 6
     }, track)
     round(knob, 9)
 
