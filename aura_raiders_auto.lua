@@ -163,6 +163,23 @@ local function flare(parent, x, y, w, rot)
     make("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
         NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1)})}, o)
 end
+-- Thin geometric outline used for the Art-Deco hexagonal feature medallions.
+local function polygonOutline(parent, cx, cy, radius, sides, rotation, thickness, transparency)
+    local points = {}
+    for i = 0, sides - 1 do
+        local angle = math.rad(rotation + i * (360 / sides))
+        points[#points + 1] = {x = cx + math.cos(angle) * radius, y = cy + math.sin(angle) * radius}
+    end
+    for i = 1, sides do
+        local a = points[i]
+        local b = points[(i % sides) + 1]
+        local dx, dy = b.x - a.x, b.y - a.y
+        local length = math.sqrt(dx * dx + dy * dy)
+        local angle = math.deg(math.atan2(dy, dx))
+        shape(parent, (a.x + b.x) / 2, (a.y + b.y) / 2,
+            length, thickness or 1.3, angle, transparency or 0.2, 1)
+    end
+end
 -- semua ikon digambar dari bentuk, tanpa simbol font
 local function sparkle(p, x, y, size)
     shape(p, x, y, 2, size, 0, 0, 2)
@@ -233,8 +250,11 @@ closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 local body = make("Frame", {Size = UDim2.fromOffset(600, 296), Position = UDim2.fromOffset(0, 42),
     BackgroundTransparency = 1}, panel)
--- Clean sidebar: retain only the subtle divider; no arch, window, or dangling diamond.
+-- Sidebar divider and restrained vertical Art-Deco ornament from the master reference.
 shape(body, 132, 148, 1, 296, 0, 0.48)
+shape(body, 66, 226, 1, 112, 0, 0.48)
+shape(body, 66, 226, 9, 9, 45, 0.06, 1)
+shape(body, 66, 226, 4, 4, 45, 0.02, 1)
 
 -- Muted diagonal accents behind the content cards.
 flare(body, 430, 255, 260, -20)
@@ -272,10 +292,13 @@ local function addTab(name, index, icon)
 end
 
 local function cardCorner(parent, x, y, sx, sy)
-    -- Larger, cleaner Art-Deco corner strokes; no floral or window motif.
-    shape(parent, x + sx * 7, y, 17, 1.5, sx * -30, 0.12, 1)
-    shape(parent, x, y + sy * 7, 1.5, 17, sy * -30, 0.12, 1)
-    shape(parent, x + sx * 13, y + sy * 13, 3, 3, 45, 0.04)
+    -- Restrained stepped Art-Deco corner: two long strokes, two short inner cuts,
+    -- and a tiny diamond. It keeps the existing card silhouette and dimensions.
+    shape(parent, x + sx * 8, y + sy * 2, 14, 1.35, -sx * sy * 18, 0.10, 1)
+    shape(parent, x + sx * 2, y + sy * 8, 1.35, 14, sx * sy * 18, 0.10, 1)
+    shape(parent, x + sx * 15, y + sy * 5, 7, 1.1, -sx * sy * 34, 0.18, 1)
+    shape(parent, x + sx * 5, y + sy * 15, 1.1, 7, sx * sy * 34, 0.18, 1)
+    shape(parent, x + sx * 15, y + sy * 15, 3, 3, 45, 0.06, 1)
 end
 
 local function toggle(tab, title, desc, index, icon, callback)
@@ -320,18 +343,23 @@ local function toggle(tab, title, desc, index, icon, callback)
     cardCorner(card, 10, 60, 1, -1)
     cardCorner(card, 416, 60, -1, -1)
 
-    -- Circular medallion matching the approved reference.
-    local badge = shape(card, 45, 34, 42, 42, 0, 1, 21)
-    badge.ZIndex = 5
-    stroke(badge, 0.30, 1.2)
-    local inner = shape(card, 45, 34, 34, 34, 0, 1, 17)
-    inner.ZIndex = 5
-    stroke(inner, 0.82, 0.7)
-
-    -- Draw the selected geometric icon inside the circular medallion.
-    -- The icon pieces are children of the badge and use a higher ZIndex than its outline.
+    -- Hexagonal Art-Deco medallion from the approved master reference.
+    -- Keep the same center/footprint so text, divider, and toggle positions do not move.
+    local badge = make("Frame", {
+        Name = "FeatureMedallion",
+        Position = UDim2.fromOffset(22, 11),
+        Size = UDim2.fromOffset(46, 46),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 5
+    }, card)
     badge:SetAttribute("KatsuDrawZIndex", 6)
-    icon(badge, 21, 21)
+    polygonOutline(badge, 23, 23, 21, 6, -90, 1.35, 0.20)
+    polygonOutline(badge, 23, 23, 18.5, 6, -90, 0.75, 0.72)
+
+    -- Icon strokes are drawn above the hexagon, without changing the card layout.
+    badge:SetAttribute("KatsuDrawZIndex", 7)
+    icon(badge, 23, 23)
     badge:SetAttribute("KatsuDrawZIndex", nil)
 
     local divider = shape(card, 82, 34, 1, 39, 0, 0.48)
@@ -343,7 +371,7 @@ local function toggle(tab, title, desc, index, icon, callback)
     descLabel.ZIndex = 4
 
     -- Subtle diagonal champagne streak on the right side.
-    flare(card, 326, 37, 112, -24)
+    flare(card, 326, 37, 142, -24)
 
     local track = make("Frame", {
         Size = UDim2.fromOffset(44, 22),
