@@ -1,4 +1,4 @@
--- Aura Raiders: Auto Power + Auto Play Again
+-- Aura Raiders: Auto Power + Auto Play Again | Katsu agreed-design build
 local Players = game:GetService("Players")
 local VIM = game:GetService("VirtualInputManager")
 local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -20,7 +20,7 @@ local autoWalk = false
 local old = pg:FindFirstChild("AuraAuto")
 if old then old:Destroy() end
 local gui = Instance.new("ScreenGui")
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
 gui.Name, gui.ResetOnSpawn, gui.Parent = "AuraAuto", false, pg
 
 local function visible(obj)
@@ -247,10 +247,10 @@ local function addTab(name, index, icon)
 end
 
 local function cardCorner(parent, x, y, sx, sy)
-    -- Larger, cleaner Art-Deco corner strokes; no floral or window motif.
-    shape(parent, x + sx * 7, y, 17, 1.5, sx * -30, 0.12, 1)
-    shape(parent, x, y + sy * 7, 1.5, 17, sy * -30, 0.12, 1)
-    shape(parent, x + sx * 13, y + sy * 13, 3, 3, 45, 0.04)
+    -- Restrained Art-Deco corner detailing matching the agreed gold card reference.
+    shape(parent, x + sx * 6, y, 13, 1.4, sx * -28, 0.12, 1)
+    shape(parent, x, y + sy * 6, 1.4, 13, sy * -28, 0.12, 1)
+    sparkle(parent, x + sx * 10, y + sy * 10, 7)
 end
 
 local function toggle(tab, title, desc, index, icon, callback)
@@ -258,97 +258,96 @@ local function toggle(tab, title, desc, index, icon, callback)
         Name = "Card_" .. title:gsub("%s+", ""),
         Size = UDim2.fromOffset(426, 68),
         Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
-        BackgroundColor3 = Color3.fromRGB(19, 18, 18),
+        BackgroundColor3 = Color3.fromRGB(17, 16, 17),
         BackgroundTransparency = 0.02,
         Text = "",
         AutoButtonColor = false,
-        ClipsDescendants = true
+        ClipsDescendants = true,
+        ZIndex = 2
     }, pages[tab])
     round(card, 11)
-    stroke(card, 0.12, 1.25)
+    stroke(card, 0.16, 1.2)
 
     make("UIGradient", {
         Rotation = 0,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(29, 24, 19)),
-            ColorSequenceKeypoint.new(0.46, Color3.fromRGB(17, 16, 17)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 21, 17))
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 22, 19)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 14, 16)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 20, 17))
         }),
         Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.05),
+            NumberSequenceKeypoint.new(0, 0.06),
             NumberSequenceKeypoint.new(0.5, 0.01),
-            NumberSequenceKeypoint.new(1, 0.05)
+            NumberSequenceKeypoint.new(1, 0.06)
         })
     }, card)
 
+    -- Fine inset line and four understated corner ornaments.
     local inset = make("Frame", {
         Position = UDim2.fromOffset(4, 4),
         Size = UDim2.new(1, -8, 1, -8),
         BackgroundTransparency = 1,
-        ZIndex = 2
+        ZIndex = 3
     }, card)
     round(inset, 9)
-    stroke(inset, 0.78, 0.65)
+    stroke(inset, 0.84, 0.65)
 
     cardCorner(card, 10, 8, 1, 1)
     cardCorner(card, 416, 8, -1, 1)
     cardCorner(card, 10, 60, 1, -1)
     cardCorner(card, 416, 60, -1, -1)
 
-    -- Dark geometric medallion. The icon is placed in its own raised layer
-    -- so the swords/refresh/skill/walk symbols cannot disappear behind the frame.
-    local badge = shape(card, 45, 34, 42, 42, 45, 1, 7)
-    badge.ZIndex = 3
-    stroke(badge, 0.30, 1.2)
-    local inner = shape(card, 45, 34, 34, 34, 45, 1, 6)
-    inner.ZIndex = 3
-    stroke(inner, 0.82, 0.7)
+    -- Circular medallion, as in the approved reference (not an empty diamond).
+    local badge = shape(card, 45, 34, 42, 42, 0, 1, 21)
+    badge.ZIndex = 5
+    stroke(badge, 0.34, 1.1)
+    local inner = shape(card, 45, 34, 34, 34, 0, 1, 17)
+    inner.ZIndex = 5
+    stroke(inner, 0.82, 0.65)
 
-    -- Dedicated high-ZIndex host for the feature symbol.
-    -- Explicitly raise every icon part after creation; do not rely on GetChildren order.
+    -- Isolated icon layer with explicit global ZIndex so drawn icon pieces remain visible.
     local iconHost = make("Frame", {
         Name = "IconArtwork",
         Position = UDim2.fromOffset(21, 10),
         Size = UDim2.fromOffset(48, 48),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        ZIndex = 10
+        ClipsDescendants = false,
+        ZIndex = 20
     }, card)
-
     icon(iconHost, 24, 24)
-
-    iconHost.ZIndex = 10
+    iconHost.ZIndex = 20
     for _, obj in ipairs(iconHost:GetDescendants()) do
         if obj:IsA("GuiObject") then
-            obj.ZIndex = 11
+            obj.ZIndex = 21
             obj.Visible = true
         end
     end
 
-    local divider = shape(card, 82, 34, 1, 39, 0, 0.48)
-    divider.ZIndex = 3
-
+    local divider = shape(card, 82, 34, 1, 39, 0, 0.5)
+    divider.ZIndex = 5
     local titleLabel = label(card, title, 96, 8, 238, 27, 18, WHITE)
-    titleLabel.ZIndex = 4
+    titleLabel.ZIndex = 8
     local descLabel = label(card, desc, 96, 38, 250, 18, 11, GREY, true)
-    descLabel.ZIndex = 4
+    descLabel.ZIndex = 8
 
-    -- Subtle diagonal champagne streak on the right side.
-    flare(card, 326, 37, 112, -24)
+    -- Muted diagonal champagne light streak on the right, kept behind the switch.
+    local streak = flare(card, 326, 37, 112, -24)
+    streak.ZIndex = 4
 
     local track = make("Frame", {
         Size = UDim2.fromOffset(44, 22),
         Position = UDim2.fromOffset(364, 23),
         BackgroundColor3 = Color3.fromRGB(12, 12, 14),
-        ZIndex = 5
+        ZIndex = 10
     }, card)
     round(track, 11)
-    stroke(track, 0.20, 1)
+    stroke(track, 0.22, 1)
     local knob = make("Frame", {
         Size = UDim2.fromOffset(18, 18),
         Position = UDim2.fromOffset(2, 2),
         BackgroundColor3 = WHITE,
-        ZIndex = 6
+        ZIndex = 11
     }, track)
     round(knob, 9)
 
