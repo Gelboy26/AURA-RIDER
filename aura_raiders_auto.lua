@@ -98,6 +98,11 @@ local function click(btn)
 end
 
 local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local autoSkill = false
+
+local BG, SIDE, CARD = Color3.fromRGB(15, 16, 24), Color3.fromRGB(21, 23, 34), Color3.fromRGB(28, 31, 46)
+local ACCENT, WHITE, GREY = Color3.fromRGB(140, 100, 255), Color3.new(1, 1, 1), Color3.fromRGB(140, 145, 170)
 
 local function make(class, props, parent)
     local o = Instance.new(class)
@@ -105,55 +110,83 @@ local function make(class, props, parent)
     o.Parent = parent
     return o
 end
-local function round(o) make("UICorner", {CornerRadius = UDim.new(0, 8)}, o) end
+local function round(o, r) make("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
+local function label(parent, text, x, y, w, h, size, color, font)
+    return make("TextLabel", {Text = text, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
+        BackgroundTransparency = 1, TextSize = size, TextColor3 = color, Font = font or Enum.Font.GothamMedium,
+        TextXAlignment = Enum.TextXAlignment.Left}, parent)
+end
 
-local panel = make("Frame", {Size = UDim2.fromOffset(220, 240), Position = UDim2.new(0, 12, 0.3, 0),
-    BackgroundColor3 = Color3.fromRGB(18, 22, 35), Active = true}, gui)
-round(panel)
-make("UIStroke", {Color = Color3.fromRGB(255, 200, 80), Thickness = 2}, panel)
+local panel = make("Frame", {Size = UDim2.fromOffset(440, 270), Position = UDim2.new(0.5, -220, 0.5, -135),
+    BackgroundColor3 = BG, ClipsDescendants = true, Active = true}, gui)
+round(panel, 12)
+make("UIStroke", {Color = ACCENT, Thickness = 1.5, Transparency = 0.3}, panel)
 
-local header = make("TextLabel", {Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(12, 0),
-    BackgroundTransparency = 1, Text = "Aura Raiders", Font = Enum.Font.GothamBold, TextSize = 15,
-    TextColor3 = Color3.fromRGB(255, 200, 80), TextXAlignment = Enum.TextXAlignment.Left, Active = true}, panel)
-
-local minBtn = make("TextButton", {Size = UDim2.fromOffset(26, 26), Position = UDim2.new(1, -32, 0, 5),
-    BackgroundColor3 = Color3.fromRGB(40, 48, 72), Text = "-", TextColor3 = Color3.new(1, 1, 1),
-    Font = Enum.Font.GothamBold, TextSize = 18}, panel)
+local header = make("Frame", {Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = SIDE,
+    BorderSizePixel = 0, Active = true}, panel)
+label(header, "AURA HUB", 14, 0, 100, 40, 16, ACCENT, Enum.Font.GothamBlack)
+label(header, "Aura Raiders  |  Right Shift", 118, 0, 220, 40, 12, GREY)
+local minBtn = make("TextButton", {Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -34, 0, 6),
+    BackgroundColor3 = CARD, Text = "-", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 18}, header)
 round(minBtn)
 
-local body = make("Frame", {Size = UDim2.new(1, 0, 1, -36), Position = UDim2.fromOffset(0, 36),
-    BackgroundTransparency = 1}, panel)
+local side = make("Frame", {Size = UDim2.new(0, 110, 1, -40), Position = UDim2.fromOffset(0, 40),
+    BackgroundColor3 = SIDE, BorderSizePixel = 0}, panel)
 
-local function toggle(label, y, callback)
-    local b = make("TextButton", {Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, y),
-        BackgroundColor3 = Color3.fromRGB(40, 48, 72), TextColor3 = Color3.new(1, 1, 1),
-        Font = Enum.Font.GothamMedium, TextSize = 14, Text = label .. ": OFF"}, body)
-    round(b)
+local pages, tabs = {}, {}
+local function show(name)
+    for n, page in pairs(pages) do
+        page.Visible = n == name
+        tabs[n].BackgroundColor3 = n == name and ACCENT or CARD
+    end
+end
+local function addTab(name, index)
+    pages[name] = make("Frame", {Size = UDim2.new(1, -110, 1, -40), Position = UDim2.fromOffset(110, 40),
+        BackgroundTransparency = 1, Visible = false}, panel)
+    tabs[name] = make("TextButton", {Size = UDim2.fromOffset(94, 34), Position = UDim2.fromOffset(8, 10 + (index - 1) * 42),
+        BackgroundColor3 = CARD, Text = name, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13}, side)
+    round(tabs[name])
+    tabs[name].MouseButton1Click:Connect(function() show(name) end)
+end
+
+local function toggle(tab, title, desc, index, callback)
+    local card = make("TextButton", {Size = UDim2.new(1, -20, 0, 60), Position = UDim2.fromOffset(10, 10 + (index - 1) * 70),
+        BackgroundColor3 = CARD, Text = "", AutoButtonColor = false}, pages[tab])
+    round(card, 10)
+    label(card, title, 12, 10, 220, 20, 14, WHITE, Enum.Font.GothamBold)
+    label(card, desc, 12, 32, 240, 18, 11, GREY)
+    local track = make("Frame", {Size = UDim2.fromOffset(42, 22), Position = UDim2.new(1, -54, 0.5, -11),
+        BackgroundColor3 = BG}, card)
+    round(track, 11)
+    local knob = make("Frame", {Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(2, 2),
+        BackgroundColor3 = WHITE}, track)
+    round(knob, 9)
     local on = false
-    b.MouseButton1Click:Connect(function()
+    card.MouseButton1Click:Connect(function()
         on = not on
-        b.Text = label .. (on and ": ON" or ": OFF")
-        b.BackgroundColor3 = on and Color3.fromRGB(45, 140, 85) or Color3.fromRGB(40, 48, 72)
+        TweenService:Create(knob, TweenInfo.new(0.15), {Position = UDim2.fromOffset(on and 22 or 2, 2)}):Play()
+        TweenService:Create(track, TweenInfo.new(0.15), {BackgroundColor3 = on and ACCENT or BG}):Play()
         callback(on)
     end)
 end
 
-toggle("Auto Power", 4, function(on) autoPower, pickedPower = on, false end)
-toggle("Auto Play Again", 44, function(on) autoRetry, clickedRetry = on, false end)
-toggle("Auto Attack", 84, function(on) autoAttack = on end)
-toggle("Auto Walk", 124, function(on) autoWalk = on end)
-make("TextLabel", {Size = UDim2.new(1, -20, 0, 30), Position = UDim2.fromOffset(10, 166),
-    BackgroundTransparency = 1, Text = "Right Shift: minimize", Font = Enum.Font.Gotham,
-    TextSize = 12, TextColor3 = Color3.fromRGB(150, 160, 190)}, body)
+addTab("Combat", 1)
+addTab("Dungeon", 2)
+toggle("Combat", "Auto Attack", "Klik kiri otomatis", 1, function(on) autoAttack = on end)
+toggle("Combat", "Auto Skill", "Tekan E dan R", 2, function(on) autoSkill = on end)
+toggle("Combat", "Auto Walk", "Jalan ke musuh / pintu", 3, function(on) autoWalk = on end)
+toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, function(on) autoPower, pickedPower = on, false end)
+toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, function(on) autoRetry, clickedRetry = on, false end)
+show("Combat")
 
+local minimized = false
 local function minimize()
-    body.Visible = not body.Visible
-    panel.Size = UDim2.fromOffset(220, body.Visible and 240 or 36)
-    minBtn.Text = body.Visible and "-" or "+"
+    minimized = not minimized
+    panel.Size = UDim2.fromOffset(440, minimized and 40 or 270)
+    minBtn.Text = minimized and "+" or "-"
 end
 minBtn.MouseButton1Click:Connect(minimize)
 
--- geser panel lewat judulnya
 local dragStart, startPos
 header.InputBegan:Connect(function(i)
     if i.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -177,6 +210,20 @@ table.insert(conns, UIS.InputBegan:Connect(function(i)
 end))
 gui.Destroying:Connect(function()
     for _, c in ipairs(conns) do c:Disconnect() end
+end)
+
+-- Auto skill: E lalu R, berhenti saat menu terbuka atau sedang mengetik
+task.spawn(function()
+    while gui.Parent do
+        for _, key in ipairs({Enum.KeyCode.E, Enum.KeyCode.R}) do
+            if autoSkill and not menuOpen and not UIS:GetFocusedTextBox() then
+                VIM:SendKeyEvent(true, key, false, game)
+                task.wait(0.1)
+                VIM:SendKeyEvent(false, key, false, game)
+            end
+            task.wait(0.4)
+        end
+    end
 end)
 
 task.spawn(function()
