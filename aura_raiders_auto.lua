@@ -20,6 +20,7 @@ local autoWalk = false
 local old = pg:FindFirstChild("AuraAuto")
 if old then old:Destroy() end
 local gui = Instance.new("ScreenGui")
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Name, gui.ResetOnSpawn, gui.Parent = "AuraAuto", false, pg
 
 local function visible(obj)
@@ -137,25 +138,41 @@ local function flare(parent, x, y, w, rot)
     make("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
         NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1)})}, o)
 end
+-- semua ikon digambar dari bentuk, tanpa simbol font
+local function sparkle(p, x, y, size)
+    shape(p, x, y, 2, size, 0, 0, 2)
+    shape(p, x, y, size, 2, 0, 0, 2)
+    shape(p, x, y, size / 3, size / 3, 45)
+end
 local function swords(p, x, y)
     for _, d in ipairs({1, -1}) do
-        shape(p, x, y - 2, 3, 24, 45 * d, 0, 2)
-        shape(p, x - 6 * d, y + 5, 10, 2, -45 * d)
+        shape(p, x + 2 * d, y - 2, 3, 24, 45 * d, 0, 2)      -- bilah
+        shape(p, x - 6 * d, y + 6, 11, 3, 45 * d, 0, 2)      -- pelindung tangan
+        shape(p, x - 10 * d, y + 10, 5, 5, 0, 0, 3)          -- ujung gagang
     end
 end
 local function castle(p, x, y)
-    shape(p, x, y + 4, 18, 10)
-    for _, dx in ipairs({-8, 0, 8}) do
-        local top = dx == 0 and -7 or -3
-        shape(p, x + dx, y + top + 4, 5, 10, 0, 0, 2)
-        shape(p, x + dx, y + top - 2, 4, 4, 45)
+    shape(p, x, y + 5, 22, 10)
+    for _, dx in ipairs({-9, 0, 9}) do
+        local h = dx == 0 and 18 or 13
+        shape(p, x + dx, y + 10 - h / 2, 6, h)
+        shape(p, x + dx, y + 10 - h, 5, 5, 45)
+    end
+    shape(p, x, y + 7, 4, 7, 0, 0, 2).BackgroundColor3 = BG
+end
+local function refresh(p, x, y)
+    local ring = shape(p, x, y, 20, 20, 0, 1, 10)
+    stroke(ring, 0, 3)
+    shape(p, x + 10, y - 4, 7, 7, 45)
+    shape(p, x - 10, y + 4, 7, 7, 45)
+end
+local function arrows(p, x, y)
+    for _, dx in ipairs({-6, 5}) do
+        shape(p, x + dx, y - 4, 12, 3, 45, 0, 2)
+        shape(p, x + dx, y + 4, 12, 3, -45, 0, 2)
     end
 end
-local function glyph(char)
-    return function(p, x, y)
-        label(p, char, x - 15, y - 15, 30, 30, 24, ACCENT).TextXAlignment = Enum.TextXAlignment.Center
-    end
-end
+local function bolt(p, x, y) sparkle(p, x, y, 24) end
 
 local panel = make("Frame", {Size = UDim2.fromOffset(600, 338), Position = UDim2.new(0.5, -300, 0.5, -169),
     BackgroundColor3 = BG, ClipsDescendants = true, Active = true}, gui)
@@ -163,12 +180,12 @@ round(panel, 8)
 stroke(panel, 0.6)
 
 local header = make("Frame", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Active = true}, panel)
-label(header, "✦", 22, 0, 26, 40, 28, ACCENT)
+sparkle(header, 34, 21, 24)
 label(header, "Katsu", 56, 0, 90, 40, 27, ACCENT, true)
 shape(header, 151, 21, 1, 18, 0, 0.4)
 label(header, "Aura Raiders", 168, 0, 120, 42, 12)
 shape(header, 300, 41, 600, 1, 0, 0.35)
-label(header, "✦", 322, 31, 20, 20, 16, ACCENT)
+sparkle(header, 332, 41, 14)
 flare(header, 425, 20, 100, -28)
 
 local function headerButton(text, x)
@@ -191,7 +208,7 @@ for _, arch in ipairs({{10, 2, 110, 292, 55}, {21, 148, 96, 146, 48}}) do
     round(o, arch[5])
     stroke(o, 0.8)
 end
-label(body, "✦", 62, 138, 20, 20, 16, ACCENT)
+sparkle(body, 72, 148, 14)
 shape(body, 32, 262, 1, 60, -35, 0.4)
 for _, l in ipairs({{14, 232, 55}, {40, 238, 10}, {22, 256, 70}, {55, 256, 45}, {43, 276, 75}, {72, 278, 25}}) do
     shape(body, l[1], l[2], 8, 25, l[3], 0.6, 12)
@@ -227,7 +244,7 @@ local function toggle(tab, title, desc, index, icon, callback)
     round(card, 12)
     stroke(card, 0.2)
     for _, c in ipairs({{10, 10}, {416, 10}, {10, 58}, {416, 58}}) do
-        label(card, "✦", c[1] - 6, c[2] - 6, 12, 12, 10, ACCENT)
+        sparkle(card, c[1], c[2], 9)
     end
     local badge = shape(card, 45, 34, 44, 44, 0, 0.95, 16)
     stroke(badge, 0.7)
@@ -255,11 +272,31 @@ end
 addTab("Combat", 1, swords)
 addTab("Dungeon", 2, castle)
 toggle("Combat", "Auto Attack", "Klik kiri otomatis", 1, swords, function(on) autoAttack = on end)
-toggle("Combat", "Auto Skill", "Tekan E dan R", 2, glyph("✦"), function(on) autoSkill = on end)
-toggle("Combat", "Auto Walk", "Jalan ke musuh / pintu", 3, glyph("➤"), function(on) autoWalk = on end)
+toggle("Combat", "Auto Skill", "Tekan E dan R", 2, bolt, function(on) autoSkill = on end)
+toggle("Combat", "Auto Walk", "Jalan ke musuh / pintu", 3, arrows, function(on) autoWalk = on end)
 toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, swords, function(on) autoPower, pickedPower = on, false end)
-toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, glyph("↻"), function(on) autoRetry, clickedRetry = on, false end)
+toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, refresh, function(on) autoRetry, clickedRetry = on, false end)
 show("Combat")
+
+-- Background gambar (opsional): upload bg.png ke repo GitHub yang sama
+local BG_URL = "https://raw.githubusercontent.com/Gelboy26/AURA-RIDER/main/bg.png"
+task.spawn(function()
+    local getasset = getcustomasset or getsynasset
+    if not (getasset and writefile) then return end
+    local ok, asset = pcall(function()
+        local data = game:HttpGet(BG_URL)
+        assert(data:sub(2, 4) == "PNG", "bukan file PNG")
+        writefile("katsu_bg.png", data)
+        return getasset("katsu_bg.png")
+    end)
+    if not ok or not gui.Parent then return end
+    for _, o in ipairs(body:GetChildren()) do
+        if o:IsA("Frame") and o ~= pages.Combat and o ~= pages.Dungeon then o.Visible = false end
+    end
+    local img = make("ImageLabel", {Size = UDim2.fromOffset(600, 338), BackgroundTransparency = 1,
+        Image = asset, ScaleType = Enum.ScaleType.Crop, ZIndex = 0}, panel)
+    round(img, 8)
+end)
 
 local function minimize()
     body.Visible = not body.Visible
