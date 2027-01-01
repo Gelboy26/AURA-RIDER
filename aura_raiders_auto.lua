@@ -607,3 +607,42 @@ task.spawn(function()
         task.wait(0.2)
     end
 end)
+-- Tema Emerald Dark
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+local function key(c) return c:ToHex() end
+local MAP = {}
+for _, p in ipairs({
+    {rgb(10,10,12), rgb(6,11,10)},     {rgb(15,15,17), rgb(9,16,14)},
+    {rgb(20,19,20), rgb(12,20,18)},    {rgb(25,22,19), rgb(13,34,28)},
+    {rgb(19,18,18), rgb(10,18,16)},    {rgb(12,12,14), rgb(5,10,9)},
+    {rgb(17,16,17), rgb(9,18,16)},     {rgb(17,14,12), rgb(6,20,24)},
+    {rgb(29,24,19), rgb(12,36,27)},    {rgb(25,21,17), rgb(10,28,34)},
+    {rgb(184,148,91), rgb(45,200,135)},{rgb(164,128,75), rgb(30,190,145)},
+    {rgb(231,201,151), rgb(130,255,205)},{rgb(122,91,52), rgb(20,130,140)},
+    {rgb(235,230,220), rgb(228,244,238)},{rgb(139,132,121), rgb(120,160,165)},
+}) do MAP[key(p[1])] = p[2] end
+
+local function paint(o, prop)
+    local new = MAP[key(o[prop])]
+    if new then o[prop] = new end
+end
+
+for _, o in ipairs(gui:GetDescendants()) do
+    if o:IsA("GuiObject") then
+        paint(o, "BackgroundColor3")
+        o:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() paint(o, "BackgroundColor3") end)
+        if o:IsA("TextLabel") or o:IsA("TextButton") then
+            paint(o, "TextColor3")
+            paint(o, "TextStrokeColor3")
+        end
+    elseif o:IsA("UIStroke") then
+        -- bingkai kartu dan panel pakai cyan
+        if o.Thickness >= 1 and o.Thickness < 2 then o.Color = rgb(55,190,200) else paint(o, "Color") end
+    elseif o:IsA("UIGradient") then
+        local points = {}
+        for _, k in ipairs(o.Color.Keypoints) do
+            table.insert(points, ColorSequenceKeypoint.new(k.Time, MAP[key(k.Value)] or k.Value))
+        end
+        o.Color = ColorSequence.new(points)
+    end
+end
