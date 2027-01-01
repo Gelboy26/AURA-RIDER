@@ -304,17 +304,20 @@ local function toggle(tab, title, desc, index, icon, callback)
     inner.ZIndex = 3
     stroke(inner, 0.82, 0.7)
 
-    local iconHost = make("Frame", {
-        Name = "IconArtwork",
-        Position = UDim2.fromOffset(21, 10),
-        Size = UDim2.fromOffset(48, 48),
-        BackgroundTransparency = 1,
-        ZIndex = 5
-    }, card)
-    icon(iconHost, 24, 24)
-    for _, obj in ipairs(iconHost:GetDescendants()) do
+    -- Draw the actual feature symbol directly on the card above the medallion.
+    -- Avoid a nested icon container so Roblox Sibling ZIndex cannot hide its artwork.
+    local childCountBeforeIcon = #card:GetChildren()
+    icon(card, 45, 34)
+    local cardChildren = card:GetChildren()
+    for i = childCountBeforeIcon + 1, #cardChildren do
+        local obj = cardChildren[i]
         if obj:IsA("GuiObject") then
-            obj.ZIndex = 6
+            obj.ZIndex = 5
+            for _, nested in ipairs(obj:GetDescendants()) do
+                if nested:IsA("GuiObject") then
+                    nested.ZIndex = 5
+                end
+            end
         end
     end
 
