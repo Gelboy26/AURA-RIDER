@@ -278,24 +278,58 @@ toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, swords, function(
 toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, refresh, function(on) autoRetry, clickedRetry = on, false end)
 show("Combat")
 
--- Background gambar (opsional): upload bg.png ke repo GitHub yang sama
+-- Background gambar: bg.png harus berada di root repository GitHub
 local BG_URL = "https://raw.githubusercontent.com/Gelboy26/AURA-RIDER/main/bg.png"
+
 task.spawn(function()
     local getasset = getcustomasset or getsynasset
-    if not (getasset and writefile) then return end
+    if not (getasset and writefile) then
+        warn("[Aura] Executor tidak mendukung getcustomasset/getsynasset atau writefile")
+        return
+    end
+
     local ok, asset = pcall(function()
         local data = game:HttpGet(BG_URL)
-        assert(data:sub(2, 4) == "PNG", "bukan file PNG")
+        assert(data:sub(1, 4) == "\\137PNG", "File yang diunduh bukan PNG")
         writefile("katsu_bg.png", data)
         return getasset("katsu_bg.png")
     end)
-    if not ok or not gui.Parent then return end
-    for _, o in ipairs(body:GetChildren()) do
-        if o:IsA("Frame") and o ~= pages.Combat and o ~= pages.Dungeon then o.Visible = false end
+
+    if not ok then
+        warn("[Aura] Gagal memuat bg.png: " .. tostring(asset))
+        return
     end
-    local img = make("ImageLabel", {Size = UDim2.fromOffset(600, 338), BackgroundTransparency = 1,
-        Image = asset, ScaleType = Enum.ScaleType.Crop, ZIndex = 0}, panel)
+    if not gui.Parent then return end
+
+    -- Sembunyikan ornamen manual lama agar tidak bertumpuk dengan gambar background.
+    for _, o in ipairs(body:GetChildren()) do
+        if o:IsA("Frame") and o ~= pages.Combat and o ~= pages.Dungeon then
+            o.Visible = false
+        end
+    end
+
+    -- Panel dibuat transparan agar gambar bisa terlihat.
+    panel.BackgroundTransparency = 1
+
+    -- Letakkan gambar di belakang seluruh elemen UI.
+    local img = make("ImageLabel", {
+        Name = "DecorativeBackground",
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Image = asset,
+        ScaleType = Enum.ScaleType.Crop,
+        ZIndex = 1,
+        Active = false
+    }, panel)
     round(img, 8)
+
+    -- Naikkan elemen UI yang sudah ada agar tetap bisa dilihat dan diklik.
+    for _, o in ipairs(panel:GetDescendants()) do
+        if o:IsA("GuiObject") and o ~= img then
+            o.ZIndex = math.max(o.ZIndex, 2)
+        end
+    end
 end)
 
 local function minimize()
