@@ -111,82 +111,160 @@ local function make(class, props, parent)
     return o
 end
 local function round(o, r) make("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
-local function label(parent, text, x, y, w, h, size, color, font)
+local function stroke(o, alpha, thick)
+    return make("UIStroke", {Color = ACCENT, Transparency = alpha or 0, Thickness = thick or 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, o)
+end
+local function serif(italic)
+    return Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Regular,
+        italic and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
+end
+local function label(parent, text, x, y, w, h, size, color, italic)
     return make("TextLabel", {Text = text, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
-        BackgroundTransparency = 1, TextSize = size, TextColor3 = color, Font = font or Enum.Font.GothamMedium,
+        BackgroundTransparency = 1, TextSize = size, TextColor3 = color or WHITE, FontFace = serif(italic),
         TextXAlignment = Enum.TextXAlignment.Left}, parent)
 end
+-- kotak / garis dekorasi, x dan y = titik tengah
+local function shape(parent, x, y, w, h, rot, alpha, r)
+    local o = make("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
+        Size = UDim2.fromOffset(w, h), Rotation = rot or 0, BackgroundColor3 = ACCENT,
+        BackgroundTransparency = alpha or 0, BorderSizePixel = 0}, parent)
+    if r then round(o, r) end
+    return o
+end
+local function flare(parent, x, y, w, rot)
+    local o = shape(parent, x, y, w, 1, rot)
+    make("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1)})}, o)
+end
+local function swords(p, x, y)
+    for _, d in ipairs({1, -1}) do
+        shape(p, x, y - 2, 3, 24, 45 * d, 0, 2)
+        shape(p, x - 6 * d, y + 5, 10, 2, -45 * d)
+    end
+end
+local function castle(p, x, y)
+    shape(p, x, y + 4, 18, 10)
+    for _, dx in ipairs({-8, 0, 8}) do
+        local top = dx == 0 and -7 or -3
+        shape(p, x + dx, y + top + 4, 5, 10, 0, 0, 2)
+        shape(p, x + dx, y + top - 2, 4, 4, 45)
+    end
+end
+local function glyph(char)
+    return function(p, x, y)
+        label(p, char, x - 15, y - 15, 30, 30, 24, ACCENT).TextXAlignment = Enum.TextXAlignment.Center
+    end
+end
 
-local panel = make("Frame", {Size = UDim2.fromOffset(440, 270), Position = UDim2.new(0.5, -220, 0.5, -135),
+local panel = make("Frame", {Size = UDim2.fromOffset(600, 338), Position = UDim2.new(0.5, -300, 0.5, -169),
     BackgroundColor3 = BG, ClipsDescendants = true, Active = true}, gui)
-round(panel, 12)
-make("UIStroke", {Color = ACCENT, Thickness = 1.5, Transparency = 0.3}, panel)
+round(panel, 8)
+stroke(panel, 0.6)
 
-local header = make("Frame", {Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = SIDE,
-    BorderSizePixel = 0, Active = true}, panel)
-label(header, "Katsu", 16, 0, 100, 40, 26, ACCENT, Enum.Font.Bodoni)
-make("Frame", {Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), BorderSizePixel = 0,
-    BackgroundColor3 = ACCENT, BackgroundTransparency = 0.5}, header)
-make("UIGradient", {Rotation = 45, Color = ColorSequence.new(WHITE, Color3.fromRGB(190, 180, 200))}, panel)
-label(header, "Aura Raiders  |  Right Shift", 100, 0, 220, 40, 12, GREY)
-local minBtn = make("TextButton", {Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -34, 0, 6),
-    BackgroundColor3 = CARD, Text = "-", TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 18}, header)
-round(minBtn)
+local header = make("Frame", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Active = true}, panel)
+label(header, "✦", 22, 0, 26, 40, 28, ACCENT)
+label(header, "Katsu", 56, 0, 90, 40, 27, ACCENT, true)
+shape(header, 151, 21, 1, 18, 0, 0.4)
+label(header, "Aura Raiders", 168, 0, 120, 42, 12)
+shape(header, 300, 41, 600, 1, 0, 0.35)
+label(header, "✦", 322, 31, 20, 20, 16, ACCENT)
+flare(header, 425, 20, 100, -28)
 
-local side = make("Frame", {Size = UDim2.new(0, 110, 1, -40), Position = UDim2.fromOffset(0, 40),
-    BackgroundColor3 = SIDE, BorderSizePixel = 0}, panel)
+local function headerButton(text, x)
+    local o = make("TextButton", {Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(x, 9),
+        BackgroundTransparency = 1, Text = text, TextColor3 = ACCENT, TextSize = 18, Font = Enum.Font.Gotham}, header)
+    round(o, 6)
+    stroke(o, 0.7)
+    return o
+end
+local minBtn, closeBtn = headerButton("–", 528), headerButton("×", 563)
+closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+local body = make("Frame", {Size = UDim2.fromOffset(600, 296), Position = UDim2.fromOffset(0, 42),
+    BackgroundTransparency = 1}, panel)
+-- sidebar: lengkungan dan daun
+shape(body, 132, 148, 1, 296, 0, 0.6)
+for _, arch in ipairs({{10, 2, 110, 292, 55}, {21, 148, 96, 146, 48}}) do
+    local o = make("Frame", {Position = UDim2.fromOffset(arch[1], arch[2]), Size = UDim2.fromOffset(arch[3], arch[4]),
+        BackgroundTransparency = 1}, body)
+    round(o, arch[5])
+    stroke(o, 0.8)
+end
+label(body, "✦", 62, 138, 20, 20, 16, ACCENT)
+shape(body, 32, 262, 1, 60, -35, 0.4)
+for _, l in ipairs({{14, 232, 55}, {40, 238, 10}, {22, 256, 70}, {55, 256, 45}, {43, 276, 75}, {72, 278, 25}}) do
+    shape(body, l[1], l[2], 8, 25, l[3], 0.6, 12)
+end
+flare(body, 430, 255, 320, -20)
+flare(body, 470, 270, 250, -8)
 
 local pages, tabs = {}, {}
 local function show(name)
     for n, page in pairs(pages) do
-        page.Visible = n == name
-        tabs[n].BackgroundColor3 = n == name and ACCENT or CARD
+        local active = n == name
+        page.Visible = active
+        tabs[n].button.BackgroundTransparency = active and 0.65 or 0.95
+        tabs[n].glow.Transparency = active and 0 or 0.8
+        tabs[n].glow.Thickness = active and 2 or 1
     end
 end
-local function addTab(name, index)
-    pages[name] = make("Frame", {Size = UDim2.new(1, -110, 1, -40), Position = UDim2.fromOffset(110, 40),
-        BackgroundTransparency = 1, Visible = false}, panel)
-    tabs[name] = make("TextButton", {Size = UDim2.fromOffset(94, 34), Position = UDim2.fromOffset(8, 10 + (index - 1) * 42),
-        BackgroundColor3 = CARD, Text = name, TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 13}, side)
-    round(tabs[name])
-    tabs[name].MouseButton1Click:Connect(function() show(name) end)
+local function addTab(name, index, icon)
+    pages[name] = make("Frame", {Size = UDim2.fromOffset(468, 296), Position = UDim2.fromOffset(132, 0),
+        BackgroundTransparency = 1, Visible = false}, body)
+    local o = make("TextButton", {Size = UDim2.fromOffset(112, 37), Position = UDim2.fromOffset(14, 30 + (index - 1) * 48),
+        BackgroundColor3 = ACCENT, Text = "", AutoButtonColor = false}, body)
+    round(o)
+    tabs[name] = {button = o, glow = stroke(o)}
+    icon(o, 24, 18)
+    label(o, name, 48, 0, 62, 37, 13)
+    o.MouseButton1Click:Connect(function() show(name) end)
 end
 
-local function toggle(tab, title, desc, index, callback)
-    local card = make("TextButton", {Size = UDim2.new(1, -20, 0, 60), Position = UDim2.fromOffset(10, 10 + (index - 1) * 70),
+local function toggle(tab, title, desc, index, icon, callback)
+    local card = make("TextButton", {Size = UDim2.fromOffset(426, 68), Position = UDim2.fromOffset(24, 29 + (index - 1) * 81),
         BackgroundColor3 = CARD, Text = "", AutoButtonColor = false}, pages[tab])
-    round(card, 10)
-    label(card, title, 12, 10, 220, 20, 14, WHITE, Enum.Font.GothamBold)
-    label(card, desc, 12, 32, 240, 18, 11, GREY)
-    local track = make("Frame", {Size = UDim2.fromOffset(42, 22), Position = UDim2.new(1, -54, 0.5, -11),
+    round(card, 12)
+    stroke(card, 0.2)
+    for _, c in ipairs({{10, 10}, {416, 10}, {10, 58}, {416, 58}}) do
+        label(card, "✦", c[1] - 6, c[2] - 6, 12, 12, 10, ACCENT)
+    end
+    local badge = shape(card, 45, 34, 44, 44, 0, 0.95, 16)
+    stroke(badge, 0.7)
+    icon(card, 45, 34)
+    shape(card, 82, 34, 1, 38, 0, 0.6)
+    label(card, title, 96, 12, 230, 24, 18)
+    label(card, desc, 96, 40, 250, 18, 11, GREY, true)
+    flare(card, 325, 38, 100, -22)
+    local track = make("Frame", {Size = UDim2.fromOffset(44, 22), Position = UDim2.fromOffset(364, 23),
         BackgroundColor3 = BG}, card)
     round(track, 11)
+    stroke(track, 0.3)
     local knob = make("Frame", {Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(2, 2),
         BackgroundColor3 = WHITE}, track)
     round(knob, 9)
     local on = false
     card.MouseButton1Click:Connect(function()
         on = not on
-        TweenService:Create(knob, TweenInfo.new(0.15), {Position = UDim2.fromOffset(on and 22 or 2, 2)}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.15), {Position = UDim2.fromOffset(on and 24 or 2, 2)}):Play()
         TweenService:Create(track, TweenInfo.new(0.15), {BackgroundColor3 = on and ACCENT or BG}):Play()
         callback(on)
     end)
 end
 
-addTab("Combat", 1)
-addTab("Dungeon", 2)
-toggle("Combat", "Auto Attack", "Klik kiri otomatis", 1, function(on) autoAttack = on end)
-toggle("Combat", "Auto Skill", "Tekan E dan R", 2, function(on) autoSkill = on end)
-toggle("Combat", "Auto Walk", "Jalan ke musuh / pintu", 3, function(on) autoWalk = on end)
-toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, function(on) autoPower, pickedPower = on, false end)
-toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, function(on) autoRetry, clickedRetry = on, false end)
+addTab("Combat", 1, swords)
+addTab("Dungeon", 2, castle)
+toggle("Combat", "Auto Attack", "Klik kiri otomatis", 1, swords, function(on) autoAttack = on end)
+toggle("Combat", "Auto Skill", "Tekan E dan R", 2, glyph("✦"), function(on) autoSkill = on end)
+toggle("Combat", "Auto Walk", "Jalan ke musuh / pintu", 3, glyph("➤"), function(on) autoWalk = on end)
+toggle("Dungeon", "Auto Power", "Damage > Ultimate > Hits", 1, swords, function(on) autoPower, pickedPower = on, false end)
+toggle("Dungeon", "Auto Play Again", "Klik sekali saat muncul", 2, glyph("↻"), function(on) autoRetry, clickedRetry = on, false end)
 show("Combat")
 
-local minimized = false
 local function minimize()
-    minimized = not minimized
-    panel.Size = UDim2.fromOffset(440, minimized and 40 or 270)
-    minBtn.Text = minimized and "+" or "-"
+    body.Visible = not body.Visible
+    panel.Size = UDim2.fromOffset(600, body.Visible and 338 or 42)
+    minBtn.Text = body.Visible and "–" or "+"
 end
 minBtn.MouseButton1Click:Connect(minimize)
 
